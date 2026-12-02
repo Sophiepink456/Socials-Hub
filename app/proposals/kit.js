@@ -359,3 +359,48 @@ export function PhotoSlotPicker({ p, setP, slot, page, setPage, stock, fits, lab
     </div>
   );
 }
+
+// "Marketing admin" at the very bottom of the form: the team code downloads the PDF straight away,
+// skipping proof-reading (for documents marketing builds itself).
+export function AdminDownload({ onDownload, busy }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState(() => { try { return sessionStorage.getItem("hub-admin-ok") === "1"; } catch { return false; } });
+  async function go(e) {
+    e && e.preventDefault();
+    setMsg("");
+    if (!ok) {
+      const r = await fetch("/api/proposals/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) { setMsg(j.error || "That code isn’t right."); return; }
+      setOk(true);
+      try { sessionStorage.setItem("hub-admin-ok", "1"); } catch {}
+      setCode("");
+    }
+    onDownload();
+  }
+  return (
+    <div className="admin-dl">
+      {!open ? (
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(true)}>Marketing admin</button>
+      ) : (
+        <form onSubmit={go} className="psec open send-panel" style={{ marginTop: 0 }}>
+          <div className="psec-body" style={{ borderTop: 0 }}>
+            <h3 className="group-title" style={{ marginTop: 0 }}>Marketing admin</h3>
+            <p className="hint" style={{ marginTop: 0 }}>Download the PDF straight away without sending it for proof-reading. For documents the marketing team is building.</p>
+            {!ok ? (
+              <div className="row"><label className="label" htmlFor="admin-code"><span>Admin code</span></label>
+                <input id="admin-code" className="input" type="password" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /></div>
+            ) : null}
+            {msg ? <div className="hint warn">{msg}</div> : null}
+            <div className="actions">
+              <button type="submit" className="btn btn-primary" disabled={!!busy || (!ok && !code.trim())}>{busy || "Download PDF"}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => { setOpen(false); setMsg(""); }}>Close</button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

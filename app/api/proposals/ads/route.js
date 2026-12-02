@@ -1,12 +1,17 @@
 // Branded ads from the Drive folder: GET lists them, POST {id, updated} copies one in.
-import { listAds, importAd } from "../../../../lib/server/ads";
+import { listAds, listAdsCached, importAd } from "../../../../lib/server/ads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-export async function GET() {
+export async function GET(req) {
   try {
+    // ?cached=1: the last list read from Drive, straight away (the page then asks for a fresh one).
+    if (new URL(req.url).searchParams.get("cached")) {
+      const c = await listAdsCached();
+      if (c) return Response.json(c, { headers: { "Cache-Control": "no-store" } });
+    }
     return Response.json(await listAds(), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("ads list failed", e);

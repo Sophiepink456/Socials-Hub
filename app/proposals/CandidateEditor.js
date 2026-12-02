@@ -10,7 +10,7 @@ import {
 } from "../../lib/candidate/data";
 import { STOCK_PHOTOS } from "../../lib/proposal/data";
 import { CORE_PACK_PAGES } from "../../lib/candidate/extra";
-import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, LimitModal, StartFrom, LinesBox, PhotoSlotPicker } from "./kit";
+import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, LimitModal, StartFrom, LinesBox, PhotoSlotPicker, AdminDownload } from "./kit";
 import { PageBuilder } from "./PageBuilder";
 
 const DRAFT_KEY = "pack-draft-v1";
@@ -591,6 +591,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <button type="button" className="btn btn-ghost" onClick={startAgain}>Start a new pack</button>
             </div>
             <p className="hint">{draft ? "Press Save draft to update your saved copy." : "Your work is kept in this browser as you go. Save draft keeps a copy you can open from any computer."}</p>
+            <AdminDownload onDownload={downloadPdf} busy={busy === "Building PDF…" ? busy : ""} />
           </>
         )}
       </div>

@@ -9,7 +9,7 @@ import {
   MAX_ROLES, roleProfileLimit, blankRole,
 } from "../../lib/proposal/data";
 
-import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, StartFrom, LinesBox, PhotoSlotPicker } from "./kit";
+import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, StartFrom, LinesBox, PhotoSlotPicker, AdminDownload } from "./kit";
 import { PageBuilder } from "./PageBuilder";
 
 const DRAFT_KEY = "proposal-draft-v1";
@@ -326,7 +326,16 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
         <Section title="1. Client & role" open={open === "client"} onToggle={() => toggle("client")} done={!!(p.clientName && p.roleTitle)}>
           <Text label="Client name" path="clientName" max={LIMITS.clientName} page="title" placeholder="e.g. Westmarq" {...f} />
           <Text label="Role title" path="roleTitle" page="title" placeholder="e.g. Chief Technology Officer" {...f}
-            hint="Shown on the title page as “For the Appointment of …”." />
+            hint="Shown on the title page as “For the Appointment of …” unless you change the subtitle below." />
+          <div className="subgroup">
+            <h3 className="group-title">Title page wording</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: "1 1 160px" }}><Text label="Title (green part)" path="tx.title1" max={30} page="title" placeholder="Recruitment" {...f} /></div>
+              <div style={{ flex: "1 1 160px" }}><Text label="Title (white part)" path="tx.title2" max={30} page="title" placeholder="Proposal" {...f} /></div>
+            </div>
+            <Text label="Subtitle" path="tx.sub" max={90} page="title" placeholder={`For the Appointment of ${p.roleTitle || "…"}`} {...f}
+              hint="Leave these empty to use the standard wording shown in grey." />
+          </div>
           <Text label="Client website" path="clientWebsite" type="url" page="title" placeholder="e.g. www.westmarq.co.uk" {...f} />
           <div className="row">
             <button type="button" className="btn btn-ghost btn-small" onClick={findFromWebsite} disabled={siteState.busy}>
@@ -532,7 +541,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
         </Section>
 
         <Section title={`${p.nda ? 9 : 10}. Terms & Fees`} open={open === "terms"} onToggle={() => toggle("terms")} done>
-          <Text label="Fee line" path="feeLine" max={LIMITS.feeLine} page="terms" placeholder="Fee | 25% + VAT of package" {...f} hint="Type it as you want it to read. The full stop is added for you." />
+          <Text label="Fee line" path="feeLine" max={LIMITS.feeLine} page="terms" placeholder="Fee | 25% + VAT of package" {...f} hint="Type it exactly as you want it to read. No full stop is added." />
           {p.feeLine !== "Fee | 25% + VAT of package" ? <button type="button" className="link" style={{ marginTop: -10, marginBottom: 16 }} onClick={() => set("feeLine", "Fee | 25% + VAT of package")}>Reset to standard wording</button> : null}
           <Text label="Payment terms" path="paymentTerms" max={LIMITS.paymentTerms} multiline rows={4} page="terms" {...f} hint="One bullet point per line (up to 5)." />
           {p.paymentTerms !== PAYMENT_TERMS ? <button type="button" className="link" style={{ marginTop: -10, marginBottom: 16 }} onClick={() => set("paymentTerms", PAYMENT_TERMS)}>Reset to standard wording</button> : null}
@@ -542,6 +551,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
             <div style={{ flex: "1 1 160px" }}><Text label="Guarantee period (weeks)" path="guaranteeWeeks" max={LIMITS.weeks} page="terms" placeholder="16" {...f} /></div>
             <div style={{ flex: "1 1 160px" }}><Text label="Payment due (days from invoice)" path="paymentDays" max={LIMITS.days} page="terms" placeholder="30" {...f} /></div>
           </div>
+          <CoveredBox p={p} set={set} setPage={setPage} />
           {pic("photoTerms", "Terms & Fees picture")}
         </Section>
 
@@ -687,6 +697,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
               <button type="button" className="btn btn-ghost" onClick={startAgain}>Start a new proposal</button>
             </div>
             <p className="hint">{draft ? "Press Save draft to update your saved copy." : "Your work is kept in this browser as you go. Save draft keeps a copy you can open from any computer."}</p>
+            <AdminDownload onDownload={downloadPdf} busy={busy === "Building PDF…" ? busy : ""} />
           </>
         )}
       </div>
@@ -708,65 +719,129 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
 
 // Shows a 1920 x 1080 page shrunk to fit the column.
 // Dropdown of our branded ads from the Drive folder, labelled "Client – Job title", A–Z by client.
+// "Everything Covered." ticks on the Terms page: the standard three can be taken off, and more added.
+const COVERED_STD = ["Branded Media Adverts", "Candidate Pack", "NDA Led Search"];
+function CoveredBox({ p, set, setPage }) {
+  const def = [!p.nda ? "Branded Media Adverts" : null, "Candidate Pack", "NDA Led Search"].filter(Boolean);
+  const cur = typeof p.covered === "string" ? (p.covered === "" ? [] : p.covered.split("\n")) : def;
+  const extraAt = cur.map((t, j) => (COVERED_STD.includes(t.trim()) ? -1 : j)).filter((j) => j >= 0);
+  const extras = extraAt.map((j) => cur[j]);
+  // An empty list is "", and one empty box being typed into is " " so it doesn't vanish.
+  const save = (list) => { set("covered", list.length === 1 && list[0] === "" ? " " : list.join("\n")); setPage("terms"); };
+  return (
+    <div className="row">
+      <label className="label"><span>Everything Covered (ticks on the page)</span></label>
+      {COVERED_STD.map((t) => (
+        <label key={t} className="check">
+          <input type="checkbox" checked={cur.some((x) => x.trim() === t)} onChange={(e) => save(e.target.checked ? [...COVERED_STD.filter((x) => x === t || cur.some((y) => y.trim() === x)), ...extras] : cur.filter((x) => x.trim() !== t))} />
+          {t}
+        </label>
+      ))}
+      {extras.map((t, i) => (
+        <div key={i} style={{ display: "flex", gap: 8, marginTop: 6 }}>
+          <input className="input" value={t} maxLength={60} placeholder="e.g. Psychometric Testing" onFocus={() => setPage("terms")}
+            onChange={(e) => { const n = cur.slice(); n[extraAt[i]] = e.target.value.replace(/\n/g, " "); save(n); }} />
+          <button type="button" className="link muted" onClick={() => save(cur.filter((_, j) => j !== extraAt[i]))}>Remove</button>
+        </div>
+      ))}
+      {cur.length < 6 ? (
+        <button type="button" className="btn btn-ghost btn-small" style={{ marginTop: 8, alignSelf: "flex-start" }} onClick={() => save([...cur, ""])}>+ Add another</button>
+      ) : <div className="hint">Up to 6.</div>}
+      <div className="hint">Untick any that aren’t included. Take them all off to leave the “Everything Covered” list out.</div>
+    </div>
+  );
+}
+
+// One shared list of branded ads for both pickers: the last saved list shows straight away,
+// then a fresh one from the Drive folder replaces it.
+const adsStore = { state: { loading: true, ads: [], pending: 0, error: "" }, subs: new Set(), started: false };
+function adsSet(next) { adsStore.state = { ...adsStore.state, ...next }; adsStore.subs.forEach((fn) => fn(adsStore.state)); }
+function adsLoad() {
+  if (adsStore.started) return;
+  adsStore.started = true;
+  fetch("/api/proposals/ads?cached=1", { cache: "no-store" }).then((r) => r.json().then((j) => {
+    if (r.ok && j.ads && j.ads.length && !adsStore.fresh) adsSet({ loading: false, ads: j.ads, refreshing: true });
+  })).catch(() => {});
+  async function fresh(tries = 0) {
+    try {
+      const r = await fetch("/api/proposals/ads", { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      adsStore.fresh = true;
+      adsSet({ loading: false, ads: j.ads || [], pending: j.pending || 0, error: "", refreshing: !!j.pending });
+      // New ads are read in batches; keep going until every one has a label.
+      if (j.pending && tries < 20) fresh(tries + 1);
+    } catch (e) {
+      adsSet({ loading: false, refreshing: false, error: adsStore.state.ads.length ? "" : e.message || "Couldn't load the branded ads." });
+    }
+  }
+  fresh();
+}
+function useAds() {
+  const [st, setSt] = useState(adsStore.state);
+  useEffect(() => { adsStore.subs.add(setSt); adsLoad(); setSt(adsStore.state); return () => { adsStore.subs.delete(setSt); }; }, []);
+  return st;
+}
+const thumbUrl = (a) => `/api/proposals/ads/thumb?id=${encodeURIComponent(a.id)}&u=${encodeURIComponent(a.updated || "")}`;
+
 function BrandedAdPicker({ p, set, setPage, second }) {
   const F = second ? { id: "brandedAdId2", ad: "brandedAd2", fit: "brandedFit2" } : { id: "brandedAdId", ad: "brandedAd", fit: "brandedFit" };
-  const [state, setState] = useState({ loading: true, ads: [], pending: 0, error: "" });
+  const state = useAds();
   const [filter, setFilter] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
-
-  useEffect(() => {
-    let stop = false;
-    async function load(tries = 0) {
-      try {
-        const r = await fetch("/api/proposals/ads", { cache: "no-store" });
-        const j = await r.json();
-        if (stop) return;
-        if (!r.ok) throw new Error(j.error);
-        setState({ loading: false, ads: j.ads || [], pending: j.pending || 0, error: "" });
-        // New ads are read in batches; keep going until every one has a label.
-        if (j.pending && tries < 20) load(tries + 1);
-      } catch (e) {
-        if (!stop) setState((s) => ({ ...s, loading: false, error: e.message || "Couldn't load the branded ads." }));
-      }
-    }
-    load();
-    return () => { stop = true; };
-  }, []);
+  const [openList, setOpenList] = useState(!second);
 
   async function choose(id) {
     setMsg("");
     if (!id) { set(F.id, ""); set(F.ad, ""); setPage("branded"); return; }
     const ad = state.ads.find((a) => a.id === id);
-    setBusy(true);
+    // Show it straight away with the preview, then swap in the full-size copy.
+    set(F.id, id);
+    if (ad) set(F.ad, thumbUrl(ad));
+    setPage("branded");
+    setBusy(id);
     try {
       const r = await fetch("/api/proposals/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, updated: ad && ad.updated }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      set(F.id, id);
       set(F.ad, j.url);
-      setPage("branded");
-    } catch (e) { setMsg(e.message || "Couldn't fetch that ad."); } finally { setBusy(false); }
+    } catch (e) { setMsg(e.message || "Couldn't fetch that ad."); } finally { setBusy((b) => (b === id ? "" : b)); }
   }
 
   const q = filter.trim().toLowerCase();
-  const shown = q ? state.ads.filter((a) => a.label.toLowerCase().includes(q) || a.id === p[F.id]) : state.ads;
-  const htmlId = second ? "ad2" : "ad";
+  const shown = q ? state.ads.filter((a) => a.label.toLowerCase().includes(q)) : state.ads;
+  const chosen = state.ads.find((a) => a.id === p[F.id]);
   return (
     <div className="row">
-      <label className="label" htmlFor={htmlId}><span>{second ? "Second tile: a static branded ad instead of the animation (optional)" : "Branded ad for the first tile"}</span></label>
-      {state.ads.length > 12 ? (
-        <input className="input" placeholder="Type to filter by client or job title" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ marginBottom: 8 }} />
+      <label className="label"><span>{second ? "Second tile: a static branded ad instead of the animation (optional)" : "Branded ad for the first tile"}</span></label>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="hint" style={{ margin: 0 }}>{chosen ? <>Chosen: <b>{chosen.label}</b></> : second ? "None – the animated example shows." : "None – our standard example shows."}</span>
+        {p[F.id] ? <button type="button" className="link muted" onClick={() => choose("")}>Remove</button> : null}
+        <button type="button" className="link" onClick={() => setOpenList(!openList)}>{openList ? "Hide the ads" : "Browse the ads"}</button>
+      </div>
+      {openList ? (
+        <>
+          <input className="input" placeholder="Type to filter by client or job title" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ margin: "8px 0" }} />
+          <div className="ad-grid">
+            {state.loading && !state.ads.length ? <div className="hint">Loading our branded ads…</div> : null}
+            {shown.map((a) => (
+              <button key={a.id} type="button" className={"ad-tile" + (a.id === p[F.id] ? " on" : "")} onClick={() => choose(a.id)} title={a.label}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumbUrl(a)} alt="" loading="lazy" decoding="async" />
+                <span>{a.label}</span>
+                {busy === a.id ? <em>Loading…</em> : null}
+              </button>
+            ))}
+            {!state.loading && !shown.length ? <div className="hint">{q ? "No ads match that." : "No ads found."}</div> : null}
+          </div>
+        </>
       ) : null}
-      <select id={htmlId} className="input" value={p[F.id] || ""} disabled={busy || state.loading} onChange={(e) => choose(e.target.value)}>
-        <option value="">{state.loading ? "Loading our branded ads…" : second ? "None – keep the animated example" : "None – keep our standard example"}</option>
-        {shown.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-      </select>
       <div className="hint">
-        {busy ? "Fetching the ad…" : state.error ? <span className="warn">{state.error}</span>
+        {state.error ? <span className="warn">{state.error}</span>
           : state.pending ? `Reading ${state.pending} new ad${state.pending === 1 ? "" : "s"} to label them. Some may show a file name for a minute.`
           : second ? "Choosing an ad here replaces the animation in the middle tile and takes away the “View Media” link under it."
-          : `${state.ads.length} ads from the Drive folder. New ones appear automatically.`}
+          : `${state.ads.length} ads from the Drive folder${state.refreshing ? " (checking for new ones…)" : ""}. Click one to use it.`}
         {msg ? <> <span className="warn">{msg}</span></> : null}
       </div>
       {p[F.ad] ? (

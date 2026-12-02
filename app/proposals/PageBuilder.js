@@ -7,12 +7,17 @@
 // Added pages get page numbers and a line on the Contents page (proposals) automatically.
 import { useLayoutEffect, useRef, useState } from "react";
 import { EXTRA_STYLES, styleById, defaultsFor } from "../../lib/proposal/extra";
-import { PACK_STYLES, packStyle, packStyleDefaults } from "../../lib/candidate/extra";
+import { PACK_STYLES, packStyle, packStyleDefaults, CORE_PACK_PAGES } from "../../lib/candidate/extra";
 import { STOCK_PHOTOS } from "../../lib/proposal/data";
 import { BLOCK_TYPES, newBlock, newId, pagesFromDoc } from "../../lib/blocks";
 import { readImage, limitHit, Count, PhotoFramer } from "./kit";
 
 const MAX_ADDED = 30;
+const PROPOSAL_STANDARD = [
+  ["title", "Title"], ["contents", "Contents"], ["understanding", "Our Understanding"], ["about", "About"], ["role", "Role Profile"],
+  ["approach", "Our Approach"], ["branded", "Branded Campaigns"], ["candidate", "Candidate Packs"], ["search", "Search Process"],
+  ["credentials", "Credentials"], ["terms", "Terms & Fees"], ["next", "Next Steps"], ["appendices", "Appendices"], ["end", "End"],
+];
 
 async function uploadImage(file) {
   const dataUrl = await readImage(file, 2400);
@@ -37,6 +42,9 @@ export function PageBuilder({ kind, p, setP, setPage, pages }) {
   const [docWhere, setDocWhere] = useState(END);
   const [docBg, setDocBg] = useState("light");
   const [docState, setDocState] = useState({ busy: false, msg: "" });
+  const [docStyle, setDocStyle] = useState("");
+  const STANDARD = isPack ? CORE_PACK_PAGES : PROPOSAL_STANDARD;
+  const hidden = new Set(p.hiddenPages || []);
 
   const update = (id, fn) => setP((cur) => ({ ...cur, extraPages: (cur.extraPages || []).map((e) => (e.id === id ? fn(e) : e)) }));
   const key = (e) => `x-${e.id}`;
@@ -49,15 +57,36 @@ export function PageBuilder({ kind, p, setP, setPage, pages }) {
     </select>
   );
 
-  function addPage() {
+  function addPage(where = newWhere) {
     if (list.length >= MAX_ADDED) { alert(`Up to ${MAX_ADDED} added pages.`); return; }
     const st = getStyle(newStyle);
-    const e = { id: newId(), style: newStyle, after: newWhere, name: "", desc: "", v: defaults(newStyle, p), photoPos: {}, blocks: [], bg: "light" };
+    const e = { id: newId(), style: newStyle, after: where, name: "", desc: "", v: defaults(newStyle, p), photoPos: {}, blocks: [], bg: "light" };
     if (newStyle === "custom") e.blocks = [newBlock("text", 240)];
     if (!isPack && st && newStyle !== "custom") e.name = st.label.replace(/ style.*$/, "");
     setP((cur) => ({ ...cur, extraPages: [...(cur.extraPages || []), e] }));
     setOpenId(e.id);
     setPage(key(e));
+    setTimeout(() => { const el = document.getElementById(`added-${e.id}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+  }
+
+  // Move an added page one place earlier or later. Pages that were placed after it go where it was.
+  function shift(e, dir) {
+    const i = pages.findIndex((x) => x.key === key(e));
+    if (i < 0) return;
+    let after;
+    if (dir < 0) { if (i < 2) return; after = pages[i - 2].key; }
+    else { const nx = pages[i + 1]; if (!nx || nx.key === "end") return; after = nx.key; }
+    setP((cur) => ({ ...cur, extraPages: (cur.extraPages || []).map((x) => {
+      if (x.id === e.id) return { ...x, after };
+      if (x.after === key(e) || x.after === e.id) return { ...x, after: e.after || END };
+      return x;
+    }) }));
+    setPage(key(e));
+  }
+  function hideStd(k, hide) {
+    if (hide && !confirm("Take this page out? You can put it back from “Removed pages”.")) return;
+    setP((cur) => { const h = new Set(cur.hiddenPages || []); if (hide) h.delete(k), h.add(k); else h.delete(k); return { ...cur, hiddenPages: [...h] }; });
+    if (!hide) setPage(k);
   }
 
   function remove(id) {
@@ -79,24 +108,79 @@ export function PageBuilder({ kind, p, setP, setPage, pages }) {
       const r = await fetch("/api/letterhead/parse", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Couldn't read that document.");
-      const built = pagesFromDoc(j.doc, { maxPages: Math.max(1, MAX_ADDED - list.length) });
+      const room = Math.max(1, MAX_ADDED - list.length);
+      let built = null, note = "";
+      if (docStyle.trim()) {
+        setDocState({ busy: true, msg: "Laying the pages out the way you described… this can take up to a minute." });
+        try {
+          const lr = await fetch("/api/pages/layout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: j.doc, style: docStyle.trim(), bg: docBg, kind }) });
+          const lj = await lr.json();
+          if (!lr.ok) throw new Error(lj.error || "That didn't work.");
+          built = (lj.pages || []).slice(0, room);
+        } catch (err) {
+          built = null;
+          note = ` Couldn’t follow your description of the look (${err.message}), so they use the standard layout.`;
+        }
+      }
+      if (!built || !built.length) built = pagesFromDoc(j.doc, { maxPages: room });
       if (!built.length) throw new Error("Couldn't find anything to put on a page in that document.");
       let after = docWhere;
       const fresh = built.map((pg) => {
-        const e = { id: newId(), style: "custom", after, name: pg.heading.slice(0, 60), desc: "", v: { [headKey]: pg.heading.slice(0, 60) }, photoPos: {}, blocks: pg.blocks, bg: docBg, fromDoc: file.name };
+        const e = { id: newId(), style: "custom", after, name: pg.heading.slice(0, 60), desc: "", v: { [headKey]: pg.heading.slice(0, 60) }, photoPos: {}, blocks: pg.blocks, bg: pg.bg || docBg, head: pg.head, fromDoc: file.name };
         after = `x-${e.id}`;
         return e;
       });
       setP((cur) => ({ ...cur, extraPages: [...(cur.extraPages || []), ...fresh] }));
       setPage(key(fresh[0]));
       setOpenId(fresh[0].id);
-      setDocState({ busy: false, msg: `Added ${fresh.length} page${fresh.length === 1 ? "" : "s"} from “${file.name}”. Check each one below: change any wording, drag boxes where you want them, or add tables and pictures.` });
+      setDocState({ busy: false, msg: `Added ${fresh.length} page${fresh.length === 1 ? "" : "s"} from “${file.name}”. Check each one below: change any wording, drag boxes where you want them, or add tables and pictures.${note}` });
     } catch (err) { setDocState({ busy: false, msg: err.message || "Couldn't read that document." }); }
   }
 
   return (
     <>
-      <div className="panel" style={{ padding: 16 }}>
+      <div className="panel" style={{ padding: 16, marginBottom: 14 }}>
+        <h4 className="group-title" style={{ fontSize: 15, marginTop: 0 }}>Pages, in order</h4>
+        <p className="hint" style={{ marginTop: 0 }}>Remove any page, put pages back, or add a new page exactly where you want it. Added pages can be moved up and down.</p>
+        <div className="row">
+          <label className="label" htmlFor={`${kind}-newstyle`}><span>Design for a new page</span></label>
+          <select id={`${kind}-newstyle`} className="input" value={newStyle} onChange={(ev) => setNewStyle(ev.target.value)}>
+            {[...STYLES].sort((a, b) => (a.id === "custom" ? -1 : b.id === "custom" ? 1 : 0)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </div>
+        <ol className="pg-order">
+          {pages.map((pg, i) => {
+            const ex = list.find((e) => key(e) === pg.key);
+            const std = STANDARD.some(([k]) => k === pg.key);
+            return (
+              <li key={pg.key} className={ex ? "added" : ""}>
+                <div className="pg-row">
+                  <button type="button" className="link pg-name" onClick={() => setPage(pg.key)}>{i + 1}. {pg.label}{ex ? <span className="pg-tag">added</span> : null}</button>
+                  <span className="pg-acts">
+                    {ex ? <>
+                      <button type="button" className="link muted" title="Move up" disabled={i < 2} onClick={() => shift(ex, -1)}>↑</button>
+                      <button type="button" className="link muted" title="Move down" disabled={!pages[i + 1] || pages[i + 1].key === "end"} onClick={() => shift(ex, 1)}>↓</button>
+                      <button type="button" className="link" onClick={() => { setOpenId(ex.id); setPage(pg.key); setTimeout(() => { const el = document.getElementById(`added-${ex.id}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }}>Edit</button>
+                      <button type="button" className="link muted" onClick={() => remove(ex.id)}>Remove</button>
+                    </> : std && pg.key !== "title" ? <button type="button" className="link muted" onClick={() => hideStd(pg.key, true)}>Remove</button> : null}
+                  </span>
+                </div>
+                {pg.key !== "end" ? <button type="button" className="pg-add" onClick={() => addPage(pg.key)}>+ Add a page here</button> : null}
+              </li>
+            );
+          })}
+        </ol>
+        {STANDARD.some(([k]) => hidden.has(k)) ? (
+          <div className="hint" style={{ marginTop: 10 }}>
+            Removed pages:{" "}
+            {STANDARD.filter(([k]) => hidden.has(k)).map(([k, l]) => (
+              <span key={k} style={{ marginRight: 10, whiteSpace: "nowrap" }}>{l} <button type="button" className="link" onClick={() => hideStd(k, false)}>Put back</button></span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="panel" style={{ padding: 16, marginBottom: 14 }}>
         <h4 className="group-title" style={{ fontSize: 15, marginTop: 0 }}>Build pages from a document</h4>
         <p className="hint" style={{ marginTop: 0 }}>Upload a Word document, PDF or text file. Each main heading starts a new page in our style, with its text, bullet points and tables laid out underneath (long sections carry on over extra pages).</p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -112,6 +196,12 @@ export function PageBuilder({ kind, p, setP, setPage, pages }) {
             </select>
           </div>
         </div>
+        <div className="row" style={{ marginTop: 10, marginBottom: 0 }}>
+          <label className="label" htmlFor={`${kind}-docstyle`}><span>How should the pages look? <span className="opt">(optional)</span></span></label>
+          <textarea id={`${kind}-docstyle`} className="input" rows={3} maxLength={600} value={docStyle} onChange={(ev) => setDocStyle(ev.target.value)}
+            placeholder="e.g. Like the Our Approach page: the heading on the left with the text in a column on the right, and any tables full width underneath. Dark background." />
+          <div className="hint">Describe the look in your own words, or name one of our pages to copy its layout. Leave it empty for the standard layout.</div>
+        </div>
         <div className="actions" style={{ marginTop: 10 }}>
           <label className="btn btn-primary btn-small" style={{ cursor: docState.busy ? "wait" : "pointer" }}>
             {docState.busy ? "Building pages…" : "Upload a document"}
@@ -122,31 +212,13 @@ export function PageBuilder({ kind, p, setP, setPage, pages }) {
         {docState.msg ? <div className="hint">{docState.msg}</div> : null}
       </div>
 
-      <div className="panel" style={{ padding: 16, marginTop: 14 }}>
-        <h4 className="group-title" style={{ fontSize: 15, marginTop: 0 }}>Add a page</h4>
-        <p className="hint" style={{ marginTop: 0 }}>Start from one of our page designs (it copies that page, and you can change everything on it) or a blank page. You can add text, bullet points, tables and pictures to any added page and drag them into place.</p>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <div style={{ flex: "1 1 240px" }}>
-            <label className="label" htmlFor={`${kind}-newstyle`}><span>Page design</span></label>
-            <select id={`${kind}-newstyle`} className="input" value={newStyle} onChange={(ev) => setNewStyle(ev.target.value)}>
-              {[...STYLES].sort((a, b) => (a.id === "custom" ? -1 : b.id === "custom" ? 1 : 0)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
-          </div>
-          <div style={{ flex: "1 1 240px" }}>
-            <label className="label" htmlFor={`${kind}-newwhere`}><span>Where it goes</span></label>
-            <WhereSelect id={`${kind}-newwhere`} value={newWhere} onChange={setNewWhere} />
-          </div>
-          <button type="button" className="btn btn-primary btn-small" onClick={addPage}>Add page</button>
-        </div>
-      </div>
-
       {list.map((e, n) => {
         const st = getStyle(e.style);
         const isOpen = openId === e.id;
         const pg = pages.find((x) => x.key === key(e));
         const pageNo = pg ? pages.indexOf(pg) + 1 : 0;
         return (
-          <div key={e.id} className="panel" style={{ padding: 16, marginTop: 14 }}>
+          <div key={e.id} id={`added-${e.id}`} className="panel" style={{ padding: 16, marginTop: 14 }}>
             <div className="row" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 0 }}>
               <button type="button" className="link" style={{ fontWeight: 700, textAlign: "left" }} onClick={() => { setOpenId(isOpen ? "" : e.id); if (st) setPage(key(e)); }}>
                 {isOpen ? "–" : "+"} Added page {n + 1}: {(pg && pg.label) || (st ? st.label : "choose a design")}{pageNo ? ` · page ${pageNo} of ${pages.length}` : ""}
@@ -280,13 +352,15 @@ function AddedPage({ e, st, p, isPack, STYLES, getStyle, defaults, update, setPa
         </div>
       ) : null}
       <BlocksEditor blocks={e.blocks || []} pageEl={pageEl} setPage={() => setPage(pk)}
+        head={custom ? { x: 100, y: 100, w: 1720, ...(e.head || {}) } : null}
+        onHead={(patch) => update(e.id, (x) => ({ ...x, head: { x: 100, y: 100, w: 1720, ...(x.head || {}), ...patch } }))}
         onChange={(fn) => update(e.id, (x) => ({ ...x, blocks: typeof fn === "function" ? fn(x.blocks || []) : fn }))} />
     </div>
   );
 }
 
 // ---- The boxes: a small copy of the page to drag them on, then each box's content -----------
-function BlocksEditor({ blocks, onChange, pageEl, setPage }) {
+function BlocksEditor({ blocks, onChange, pageEl, setPage, head, onHead }) {
   const [sel, setSel] = useState("");
   const [busy, setBusy] = useState("");
   const setB = (id, patch) => onChange((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -300,8 +374,12 @@ function BlocksEditor({ blocks, onChange, pageEl, setPage }) {
   const move = (i, d) => onChange((bs) => { const a = bs.slice(); const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; });
   return (
     <>
-      {pageEl ? <DragCanvas pageEl={pageEl} blocks={blocks} sel={sel} onSelect={(id) => { setSel(id); setPage(); }} onMove={(id, patch) => setB(id, patch)} /> : null}
-      <div className="hint">Drag a box on the picture above to move it. Drag its right edge to make it wider or narrower{blocks.some((b) => b.type === "image") ? ", and a picture’s bottom edge to change its height" : ""}.</div>
+      {pageEl ? <DragCanvas pageEl={pageEl} blocks={head ? [{ id: "__head", type: "pagehead", ...head }, ...blocks] : blocks} sel={sel}
+        onSelect={(id) => { setSel(id); setPage(); }} onMove={(id, patch) => (id === "__head" ? onHead(patch) : setB(id, patch))} /> : null}
+      <div className="hint">Drag a box{head ? " (or the page heading)" : ""} on the picture above to move it. Drag its right edge to make it wider or narrower{blocks.some((b) => b.type === "image") ? ", and a picture’s bottom edge to change its height" : ""}. Boxes snap into line with the left margin and with each other, and a green line shows when they’re lined up.</div>
+      {blocks.length ? (
+        <button type="button" className="link" style={{ marginTop: 4 }} onClick={() => { onChange((bs) => bs.map((b) => ({ ...b, x: 100, w: Math.min(b.w || 1720, 1720) }))); if (head) onHead({ x: 100 }); setPage(); }}>Line everything up on the left margin</button>
+      ) : null}
       <div className="actions" style={{ marginTop: 8, flexWrap: "wrap" }}>
         {BLOCK_TYPES.map(([t, l]) => <button key={t} type="button" className="btn btn-ghost btn-small" onClick={() => add(t)}>+ {l}</button>)}
       </div>
@@ -421,10 +499,14 @@ function TableEditor({ b, set, onFocus }) {
 }
 
 // A small copy of the page with a handle over each box. Dragging moves the box on the page itself
-// while you drag; the new place is saved when you let go.
+// while you drag (snapping to the left margin and to the other boxes' edges); the new place is
+// saved when you let go.
+const MARGIN_L = 100, MARGIN_R = 1820, FOOT = 900;
 function DragCanvas({ pageEl, blocks, sel, onSelect, onMove }) {
   const outer = useRef(null);
   const inner = useRef(null);
+  const gx = useRef(null);
+  const gy = useRef(null);
   const [w, setW] = useState(560);
   const [rects, setRects] = useState({});
   const s = w / 1920;
@@ -443,10 +525,17 @@ function DragCanvas({ pageEl, blocks, sel, onSelect, onMove }) {
     const next = {};
     root.querySelectorAll("[data-block]").forEach((n) => {
       const r = n.getBoundingClientRect();
-      next[n.getAttribute("data-block")] = { x: (r.left - base.left) / s, y: (r.top - base.top) / s, w: r.width / s, h: r.height / s };
+      next[n.getAttribute("data-block")] = { x: Math.round((r.left - base.left) / s), y: Math.round((r.top - base.top) / s), w: Math.round(r.width / s), h: Math.round(r.height / s) };
     });
     setRects((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
   });
+
+  // Nearest line within reach, or null.
+  const near = (v, list, reach) => {
+    let best = null;
+    for (const c of list) { const d = Math.abs(c - v); if (d <= reach && (!best || d < best.d)) best = { c, d }; }
+    return best;
+  };
 
   function start(ev, b, mode) {
     ev.preventDefault();
@@ -455,47 +544,79 @@ function DragCanvas({ pageEl, blocks, sel, onSelect, onMove }) {
     const node = inner.current && inner.current.querySelector(`[data-block="${b.id}"]`);
     const handle = ev.currentTarget.closest("[data-handle]");
     const x0 = ev.clientX, y0 = ev.clientY;
-    const orig = { x: b.x || 0, y: b.y || 0, w: b.w || 400, h: b.h || 400 };
+    const r0 = rects[b.id] || { x: b.x || 0, y: b.y || 0, w: b.w || 400, h: 60 };
+    const orig = { x: b.x ?? r0.x, y: b.y ?? r0.y, w: b.w || r0.w, h: b.h || 400 };
+    const others = Object.entries(rects).filter(([id]) => id !== b.id).map(([, r]) => r);
+    const lefts = [MARGIN_L, 960 - Math.round(orig.w / 2), ...others.map((r) => r.x)];
+    const rights = [MARGIN_R, ...others.map((r) => r.x + r.w)];
+    const tops = [100, ...others.map((r) => r.y), ...others.map((r) => r.y + r.h + 30)];
+    const bottoms = [FOOT, ...others.map((r) => r.y + r.h)];
+    const reach = 7 / s; // about 7 screen pixels
     let cur = { ...orig };
-    const snap = (v) => Math.round(v / 5) * 5;
+    const show = (el, on, pos, vertical) => {
+      if (!el) return;
+      el.style.display = on ? "block" : "none";
+      if (on) { if (vertical) el.style.left = `${pos}px`; else el.style.top = `${pos}px`; }
+    };
     const onMoveEv = (me) => {
       const dx = (me.clientX - x0) / s, dy = (me.clientY - y0) / s;
-      if (mode === "move") cur = { ...orig, x: snap(Math.max(0, Math.min(1920 - 60, orig.x + dx))), y: snap(Math.max(0, Math.min(1040, orig.y + dy))) };
-      else if (mode === "w") cur = { ...orig, w: snap(Math.max(120, Math.min(1920 - orig.x, orig.w + dx))) };
-      else if (mode === "h") cur = { ...orig, h: snap(Math.max(60, Math.min(1000, orig.h + dy))) };
+      let vx = null, vy = null;
+      if (mode === "move") {
+        let nx = orig.x + dx, ny = orig.y + dy;
+        const L = near(nx, lefts, reach), R = near(nx + orig.w, rights, reach);
+        if (L && (!R || L.d <= R.d)) { nx = L.c; vx = L.c; } else if (R) { nx = R.c - orig.w; vx = R.c; } else nx = Math.round(nx / 5) * 5;
+        const T = near(ny, tops, reach), B = near(ny + r0.h, bottoms, reach);
+        if (T && (!B || T.d <= B.d)) { ny = T.c; vy = T.c; } else if (B) { ny = B.c - r0.h; vy = B.c; } else ny = Math.round(ny / 5) * 5;
+        cur = { ...orig, x: Math.max(0, Math.min(1920 - 60, Math.round(nx))), y: Math.max(0, Math.min(1040, Math.round(ny))) };
+      } else if (mode === "w") {
+        let right = orig.x + orig.w + dx;
+        const R = near(right, rights, reach);
+        if (R) { right = R.c; vx = R.c; } else right = Math.round(right / 5) * 5;
+        cur = { ...orig, w: Math.max(120, Math.min(1920 - orig.x, Math.round(right - orig.x))) };
+      } else if (mode === "h") {
+        let bottom = orig.y + orig.h + dy;
+        const B = near(bottom, bottoms, reach);
+        if (B) { bottom = B.c; vy = B.c; } else bottom = Math.round(bottom / 5) * 5;
+        cur = { ...orig, h: Math.max(60, Math.min(1000, Math.round(bottom - orig.y))) };
+      }
+      show(gx.current, vx != null, vx, true);
+      show(gy.current, vy != null, vy, false);
       if (node) {
         node.style.left = `${cur.x}px`; node.style.top = `${cur.y}px`; node.style.width = `${cur.w}px`;
         if (mode === "h") { const img = node.firstElementChild; if (img) img.style.height = `${cur.h}px`; }
       }
       if (handle) {
-        const r = rects[b.id] || { x: orig.x, y: orig.y, w: orig.w, h: 60 };
         handle.style.left = `${cur.x}px`; handle.style.top = `${cur.y}px`; handle.style.width = `${cur.w}px`;
-        if (mode === "h") handle.style.height = `${cur.h}px`; else handle.style.height = `${r.h}px`;
+        handle.style.height = `${Math.max(mode === "h" ? cur.h : r0.h, 30)}px`;
       }
     };
     const end = () => {
       window.removeEventListener("pointermove", onMoveEv);
       window.removeEventListener("pointerup", end);
+      show(gx.current, false); show(gy.current, false);
       if (cur.x !== orig.x || cur.y !== orig.y || cur.w !== orig.w || cur.h !== orig.h) onMove(b.id, mode === "h" ? { h: cur.h } : mode === "w" ? { w: cur.w } : { x: cur.x, y: cur.y });
     };
     window.addEventListener("pointermove", onMoveEv);
     window.addEventListener("pointerup", end);
   }
 
+  const line = 2 / s;
   return (
     <div ref={outer} className="pframe" style={{ height: 1080 * s, position: "relative", overflow: "hidden", marginBottom: 6, touchAction: "none" }}>
       <div ref={inner} style={{ width: 1920, height: 1080, transform: `scale(${s})`, transformOrigin: "0 0", position: "absolute", left: 0, top: 0 }}>
         {pageEl}
+        <div ref={gx} style={{ display: "none", position: "absolute", top: 0, width: line, height: 1080, marginLeft: -line / 2, background: "#BAE400", boxShadow: "0 0 0 1px rgba(0,0,0,.25)", zIndex: 5, pointerEvents: "none" }} />
+        <div ref={gy} style={{ display: "none", position: "absolute", left: 0, height: line, width: 1920, marginTop: -line / 2, background: "#BAE400", boxShadow: "0 0 0 1px rgba(0,0,0,.25)", zIndex: 5, pointerEvents: "none" }} />
         {blocks.map((b, i) => {
           const r = rects[b.id];
           if (!r) return null;
           const on = sel === b.id;
-          const bw = 2 / s;
+          const isHead = b.id === "__head";
           return (
             <div key={b.id} data-handle="" onPointerDown={(ev) => start(ev, b, "move")}
               style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: Math.max(r.h, 30), cursor: "move",
-                outline: `${bw}px ${on ? "solid" : "dashed"} ${on ? "#BAE400" : "rgba(80,80,80,.7)"}`, background: on ? "rgba(186,228,0,.08)" : "transparent" }}>
-              <span style={{ position: "absolute", left: 0, top: -26 / s, fontSize: 12 / s, padding: `${2 / s}px ${6 / s}px`, background: on ? "#BAE400" : "#555", color: on ? "#161616" : "#fff", borderRadius: 4 / s, lineHeight: 1.2, whiteSpace: "nowrap" }}>{i + 1}</span>
+                outline: `${line}px ${on ? "solid" : "dashed"} ${on ? "#BAE400" : "rgba(80,80,80,.7)"}`, background: on ? "rgba(186,228,0,.08)" : "transparent" }}>
+              <span style={{ position: "absolute", left: 0, top: -26 / s, fontSize: 12 / s, padding: `${2 / s}px ${6 / s}px`, background: on ? "#BAE400" : "#555", color: on ? "#161616" : "#fff", borderRadius: 4 / s, lineHeight: 1.2, whiteSpace: "nowrap" }}>{isHead ? "Heading" : head1(blocks) ? i : i + 1}</span>
               <span onPointerDown={(ev) => start(ev, b, "w")} title="Drag to change the width"
                 style={{ position: "absolute", right: -7 / s, top: "50%", width: 14 / s, height: 34 / s, marginTop: -17 / s, background: "#BAE400", borderRadius: 4 / s, cursor: "ew-resize" }} />
               {b.type === "image" ? (
@@ -509,3 +630,4 @@ function DragCanvas({ pageEl, blocks, sel, onSelect, onMove }) {
     </div>
   );
 }
+const head1 = (blocks) => blocks.length && blocks[0].id === "__head";

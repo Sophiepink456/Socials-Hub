@@ -492,3 +492,25 @@ a.eh-tile:hover .eh-go svg { transform: translateX(4px); }
 .eh-mkt .tool-tag.live { color: #000; background: var(--lime); border-color: var(--lime); }
 .eh-mkt .grid .card-title { min-height: 2.5em; }
 @media (max-width: 600px) { .eh-mkt .grid .card-title { min-height: 0; } .mkt-saved { margin-bottom: 28px; } }
+
+/* Branded ads picker: a scrolling grid of previews */
+.ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; padding: 2px; }
+.ad-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: #f4f4f4; cursor: pointer; text-align: left; font: inherit; }
+.ad-tile img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; background: #e4e4e4; display: block; }
+.ad-tile span { font-size: 11px; line-height: 1.25; color: #333; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-tile em { position: absolute; left: 8px; top: 8px; font-size: 11px; font-style: normal; background: #161616; color: #fff; padding: 2px 6px; border-radius: 6px; }
+.ad-tile:hover { border-color: #cfcfcf; }
+.ad-tile.on { border-color: #BAE400; background: #f3fbd9; }
+
+/* Page builder: pages in order */
+.pg-order { list-style: none; margin: 0; padding: 0; border: 1px solid #e3e3e3; border-radius: 10px; overflow: hidden; }
+.pg-order li { border-top: 1px solid #ececec; }
+.pg-order li:first-child { border-top: 0; }
+.pg-order li.added { background: #f7fbe9; }
+.pg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; }
+.pg-name { text-align: left; font-weight: 600; color: #161616; text-decoration: none; }
+.pg-tag { margin-left: 8px; font-size: 11px; font-weight: 600; background: #BAE400; color: #161616; border-radius: 6px; padding: 1px 6px; }
+.pg-acts { display: flex; gap: 12px; flex: none; }
+.pg-add { display: block; width: 100%; border: 0; background: transparent; color: #6b6b6b; font: inherit; font-size: 12px; text-align: left; padding: 0 12px 6px 28px; cursor: pointer; opacity: .75; }
+.pg-add:hover { color: #161616; opacity: 1; text-decoration: underline; }
+.admin-dl { margin-top: 28px; padding-top: 14px; border-top: 1px dashed #dcdcdc; }
