@@ -281,7 +281,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
   const two = size >= 2;
   // Opening a section also shows its page in the preview.
   const SECTION_PAGE = { client: "title", consultants: "title", understanding: "understanding", about: "about", role: "role", approach: "approach",
-    branded: "branded", candidate: "candidate", search: "search", credentials: "credentials", terms: "terms", appendices: "appendices", pictures: "title" };
+    branded: "branded", candidate: "candidate", search: "search", credentials: "credentials", terms: "terms", appendices: "appendices", pictures: "title", nextend: "next" };
   const toggle = (k) => {
     if (open !== k && SECTION_PAGE[k]) setPage(SECTION_PAGE[k]);
     setOpen((o) => (o === k ? "" : k));
@@ -516,6 +516,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
 
         <Section title={`${p.nda ? 7 : 8}. Search Process`} open={open === "search"} onToggle={() => toggle("search")} done>
           <Text label="Projected timeframe" path="timeframe" max={LIMITS.timeframe} page="search" {...f} />
+          {pic("photoSearch", "Search Process banner picture")}
         </Section>
 
         <Section title={`${p.nda ? 8 : 9}. Credentials`} open={open === "credentials"} onToggle={() => toggle("credentials")} done={size >= 3 ? !!p.c1.title : !!p.c1.about}>
@@ -584,9 +585,15 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => set("appendices", [...(p.appendices || []), { title: "", link: "" }])}>+ Add an appendix</button>
               ) : null}
           </>
+          {pic("photoAppendix", "Appendices picture (in the circle)")}
         </Section>
 
-        <Section title={`${p.nda ? 11 : 12}. Add more pages${(p.extraPages || []).length ? ` (${(p.extraPages || []).length} added)` : ""}`} open={open === "extra"} onToggle={() => toggle("extra")} done>
+        <Section title={`${p.nda ? 11 : 12}. Next Steps & End pictures`} open={open === "nextend"} onToggle={() => toggle("nextend")} done>
+          {pic("photoNext", "Next Steps picture")}
+          {pic("photoEnd", "End page picture (faint circle)")}
+        </Section>
+
+        <Section title={`${p.nda ? 12 : 13}. Add more pages${(p.extraPages || []).length ? ` (${(p.extraPages || []).length} added)` : ""}`} open={open === "extra"} onToggle={() => toggle("extra")} done>
           <PageBuilder kind="proposal" p={p} setP={setP} setPage={setPage} pages={pages} />
         </Section>
 
@@ -769,6 +776,16 @@ function adsLoad() {
       if (!r.ok) throw new Error(j.error);
       adsStore.fresh = true;
       adsSet({ loading: false, ads: j.ads || [], pending: j.pending || 0, error: "", refreshing: !!j.pending });
+      // Some ads have no ready preview yet: make them in the background, then show them.
+      if (j.cold && !adsStore.warming) {
+        adsStore.warming = true;
+        fetch("/api/proposals/ads?warm=1", { cache: "no-store" }).then((r) => r.json()).then(async (w) => {
+          const c = await fetch("/api/proposals/ads?cached=1", { cache: "no-store" }).then((r) => r.json());
+          if (c.ads && c.ads.length) adsSet({ ads: c.ads });
+          adsStore.warming = false;
+          if (w && w.left) fresh(tries + 1);
+        }).catch(() => { adsStore.warming = false; });
+      }
       // New ads are read in batches; keep going until every one has a label.
       if (j.pending && tries < 20) fresh(tries + 1);
     } catch (e) {
@@ -782,12 +799,11 @@ function useAds() {
   useEffect(() => { adsStore.subs.add(setSt); adsLoad(); setSt(adsStore.state); return () => { adsStore.subs.delete(setSt); }; }, []);
   return st;
 }
-const thumbUrl = (a) => `/api/proposals/ads/thumb?id=${encodeURIComponent(a.id)}&u=${encodeURIComponent(a.updated || "")}`;
+const thumbUrl = (a) => a.thumb || `/api/proposals/ads/thumb?id=${encodeURIComponent(a.id)}&u=${encodeURIComponent(a.updated || "")}`;
 
 function BrandedAdPicker({ p, set, setPage, second }) {
   const F = second ? { id: "brandedAdId2", ad: "brandedAd2", fit: "brandedFit2" } : { id: "brandedAdId", ad: "brandedAd", fit: "brandedFit" };
   const state = useAds();
-  const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [openList, setOpenList] = useState(!second);
@@ -809,8 +825,7 @@ function BrandedAdPicker({ p, set, setPage, second }) {
     } catch (e) { setMsg(e.message || "Couldn't fetch that ad."); } finally { setBusy((b) => (b === id ? "" : b)); }
   }
 
-  const q = filter.trim().toLowerCase();
-  const shown = q ? state.ads.filter((a) => a.label.toLowerCase().includes(q)) : state.ads;
+  const shown = state.ads;
   const chosen = state.ads.find((a) => a.id === p[F.id]);
   return (
     <div className="row">
@@ -822,18 +837,18 @@ function BrandedAdPicker({ p, set, setPage, second }) {
       </div>
       {openList ? (
         <>
-          <input className="input" placeholder="Type to filter by client or job title" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ margin: "8px 0" }} />
-          <div className="ad-grid">
+          <div className="ad-grid" style={{ marginTop: 8 }}>
             {state.loading && !state.ads.length ? <div className="hint">Loading our branded ads…</div> : null}
             {shown.map((a) => (
               <button key={a.id} type="button" className={"ad-tile" + (a.id === p[F.id] ? " on" : "")} onClick={() => choose(a.id)} title={a.label}>
+                {/* Only ready previews are shown, so browsing never waits on Google Drive. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumbUrl(a)} alt="" loading="lazy" decoding="async" />
+                {a.thumb ? <img src={a.thumb} alt="" loading="lazy" decoding="async" /> : <div className="ad-ph">Preview on its way</div>}
                 <span>{a.label}</span>
                 {busy === a.id ? <em>Loading…</em> : null}
               </button>
             ))}
-            {!state.loading && !shown.length ? <div className="hint">{q ? "No ads match that." : "No ads found."}</div> : null}
+            {!state.loading && !shown.length ? <div className="hint">No ads found.</div> : null}
           </div>
         </>
       ) : null}

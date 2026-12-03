@@ -514,3 +514,4 @@ a.eh-tile:hover .eh-go svg { transform: translateX(4px); }
 .pg-add { display: block; width: 100%; border: 0; background: transparent; color: #6b6b6b; font: inherit; font-size: 12px; text-align: left; padding: 0 12px 6px 28px; cursor: pointer; opacity: .75; }
 .pg-add:hover { color: #161616; opacity: 1; text-decoration: underline; }
 .admin-dl { margin-top: 28px; padding-top: 14px; border-top: 1px dashed #dcdcdc; }
+.ad-tile .ad-ph { width: 100%; aspect-ratio: 4 / 5; border-radius: 6px; background: #e4e4e4; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; color: #777; padding: 6px; }

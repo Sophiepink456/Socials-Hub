@@ -1,5 +1,5 @@
 // Branded ads from the Drive folder: GET lists them, POST {id, updated} copies one in.
-import { listAds, listAdsCached, importAd } from "../../../../lib/server/ads";
+import { listAds, listAdsCached, importAd, warmAds } from "../../../../lib/server/ads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,6 +7,8 @@ export const maxDuration = 120;
 
 export async function GET(req) {
   try {
+    // ?warm=1: make ready copies of ads that haven't got one (the picker starts this in the background).
+    if (new URL(req.url).searchParams.get("warm")) return Response.json(await warmAds({ budgetMs: 100000 }));
     // ?cached=1: the last list read from Drive, straight away (the page then asks for a fresh one).
     if (new URL(req.url).searchParams.get("cached")) {
       const c = await listAdsCached();
