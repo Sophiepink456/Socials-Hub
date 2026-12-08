@@ -811,15 +811,14 @@ function BrandedAdPicker({ p, set, setPage, second }) {
     setMsg("");
     if (!id) { set(F.id, ""); set(F.ad, ""); setPage("branded"); return; }
     const ad = state.ads.find((a) => a.id === id);
-    // Show it straight away with the preview, then swap in the full-size copy.
-    set(F.id, id);
-    if (ad) set(F.ad, thumbUrl(ad));
+    // Only the full-size copy is ever saved (the small preview would look blurry in the PDF).
     setPage("branded");
     setBusy(id);
     try {
       const r = await fetch("/api/proposals/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, updated: ad && ad.updated }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
+      set(F.id, id);
       set(F.ad, j.url);
     } catch (e) { setMsg(e.message || "Couldn't fetch that ad."); } finally { setBusy((b) => (b === id ? "" : b)); }
   }
