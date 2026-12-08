@@ -25,7 +25,7 @@ export default function RootLayout({ children }) {
           </a>
           <a href="/" title="Elevation Hub home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/elevation-logo.png" alt="Elevation Hub home" className="bar-logo" />
+            <img src="/brand26/logo-white.svg" alt="Elevation Hub home" className="bar-logo" />
           </a>
         </header>
         {children}

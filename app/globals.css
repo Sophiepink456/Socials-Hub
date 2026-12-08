@@ -41,8 +41,8 @@ a { color: inherit; }
 }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); display: inline-block; }
 .bar-note { color: #a7adb3; font-size: 13px; }
-.bar-logo { height: 40px; width: auto; display: block; }
-@media (max-width: 520px) { .bar-logo { height: 30px; } }
+.bar-logo { height: 34px; width: auto; display: block; }
+@media (max-width: 520px) { .bar-logo { height: 26px; } }
 
 .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
 .h1 {
@@ -361,7 +361,7 @@ body:has(.eh) > .bar { display: none; }
 .eh-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .eh-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 40%, rgba(0,0,0,.6) 85%, #000 100%); }
 .eh-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 28px clamp(20px, 3vw, 40px); }
-.eh-logo { height: 44px; width: auto; color: #fff; display: block; }
+.eh-logo { height: 40px; width: auto; color: #fff; display: block; }
 .eh-pill { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.7); border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 500; transition: background .2s, color .2s; }
 .eh-pill:hover { background: #fff; color: #000; }
 .eh-hero-text { position: relative; z-index: 1; margin-top: auto; padding: 0 clamp(20px, 3vw, 40px) clamp(32px, 5vw, 64px); }
