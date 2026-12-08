@@ -8,8 +8,8 @@ import { PROPOSAL_PAGES, PACK_PAGES } from "../../lib/previewPages";
 const TOOLS = [
   {
     id: "proposals",
-    title: "Proposals & Candidate Packs",
-    blurb: "Client proposals and candidate packs, ready to send.",
+    title: "Proposals, Candidate Packs & Pitches",
+    blurb: "Client proposals, candidate packs and (coming soon) pitches, ready to send.",
     href: "/proposals",
     cta: "Start a proposal or pack",
     icon: "doc",

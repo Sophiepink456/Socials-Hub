@@ -10,7 +10,7 @@ import {
 } from "../../lib/candidate/data";
 import { STOCK_PHOTOS } from "../../lib/proposal/data";
 import { CORE_PACK_PAGES } from "../../lib/candidate/extra";
-import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, LimitModal, StartFrom, LinesBox, PhotoSlotPicker, AdminDownload } from "./kit";
+import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, LimitModal, StartFrom, LinesBox, PhotoSlotPicker, MarketingAccess, useMarketing, PageRequest, RequestedPages } from "./kit";
 import { PageBuilder } from "./PageBuilder";
 
 const DRAFT_KEY = "pack-draft-v1";
@@ -19,6 +19,10 @@ const PATH = "/proposals/candidate-pack";
 
 export default function CandidateEditor({ mode = "new", record = null, onRecord }) {
   const review = mode === "review";
+  // Marketing team access (code entered at the top): every section, the full page builder and
+  // straight-to-PDF downloads. Proof-readers in the review screen see everything too.
+  const marketing = useMarketing();
+  const full = review || marketing;
   const [p, setP] = useState(() => (record ? normalisePack(record.data) : blankPack()));
   const [page, setPage] = useState("title");
   const [open, setOpen] = useState(review ? "" : "start");
@@ -309,6 +313,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
     <div className="peditor">
       <LimitModal />
       <div className="pform">
+        {!review ? <MarketingAccess onDownload={downloadPdf} busy={busy === "Building PDF…" ? busy : ""} /> : null}
         {savedDraft && !review ? (
           <div className="done-msg" style={{ marginBottom: 14 }}>
             You have an unfinished candidate pack{savedDraft.clientName ? ` for ${savedDraft.clientName}` : ""}{savedDraft.roleTitle ? ` (${savedDraft.roleTitle})` : ""}.{" "}
@@ -488,18 +493,13 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
           {pic("photoEnd", "End page picture (faint circle)")}
         </Section>
 
-        <Section title={`${review ? 10 : 11}. Add more pages${(p.extraPages || []).length ? ` (${(p.extraPages || []).length} added)` : ""}`} open={open === "builder"} onToggle={() => toggle("builder")} done>
-          <PageBuilder kind="pack" p={p} setP={setP} setPage={setPage} pages={pages} />
+        <Section title={`${review ? 10 : 11}. Add more pages${full && (p.extraPages || []).length ? ` (${(p.extraPages || []).length} added)` : !full && ((p.pageRequest || {}).files || []).length ? ` (${p.pageRequest.files.length} document${p.pageRequest.files.length === 1 ? "" : "s"})` : ""}`} open={open === "builder"} onToggle={() => toggle("builder")} done>
+          {full ? <><RequestedPages p={p} /><PageBuilder kind="pack" p={p} setP={setP} setPage={setPage} pages={pages} /></> : <PageRequest p={p} setP={setP} />}
         </Section>
 
-        {review ? (
-          <Section title={`Edit page wording${Object.keys(p.pageText || {}).length ? ` (${Object.keys(p.pageText).length} changed)` : ""} (back office only)`} open={open === "wording"} onToggle={() => toggle("wording")} done>
+        {full ? (
+          <Section title={`Edit page wording${Object.keys(p.pageText || {}).length ? ` (${Object.keys(p.pageText).length} changed)` : ""} (marketing team)`} open={open === "wording"} onToggle={() => toggle("wording")} done>
             <PackWording p={p} setP={setP} setPage={setPage} />
-          </Section>
-        ) : null}
-        {review ? (
-          <Section title={`Remove standard pages${(p.hiddenPages || []).length ? ` (${(p.hiddenPages || []).length} removed)` : ""} (back office only)`} open={open === "pages"} onToggle={() => toggle("pages")} done>
-            <PackPagesEditor p={p} setP={setP} setPage={setPage} pages={pages} />
           </Section>
         ) : null}
 
@@ -591,7 +591,6 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <button type="button" className="btn btn-ghost" onClick={startAgain}>Start a new pack</button>
             </div>
             <p className="hint">{draft ? "Press Save draft to update your saved copy." : "Your work is kept in this browser as you go. Save draft keeps a copy you can open from any computer."}</p>
-            <AdminDownload onDownload={downloadPdf} busy={busy === "Building PDF…" ? busy : ""} />
           </>
         )}
       </div>

@@ -515,3 +515,12 @@ a.eh-tile:hover .eh-go svg { transform: translateX(4px); }
 .pg-add:hover { color: #161616; opacity: 1; text-decoration: underline; }
 .admin-dl { margin-top: 28px; padding-top: 14px; border-top: 1px dashed #dcdcdc; }
 .ad-tile .ad-ph { width: 100%; aspect-ratio: 4 / 5; border-radius: 6px; background: #e4e4e4; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; color: #777; padding: 6px; }
+
+/* Marketing team access bar (Proposals, Candidate Packs & Pitches) */
+.mkt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; margin: 0 0 18px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fafafa; font-size: 14px; }
+.mkt-bar.on { border-color: #BAE400; background: #f5fbe2; }
+.mkt-bar.req { background: #fffbe8; border-color: #f0d77a; }
+.mkt-acts { display: flex; gap: 8px; align-items: center; }
+.req-files { margin: 8px 0 0; padding-left: 18px; }
+.req-files li { display: flex; gap: 10px; align-items: baseline; margin: 2px 0; }
+.tool-img.soon-light { display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #f3f3f3 0 14px, #ececec 14px 28px); }

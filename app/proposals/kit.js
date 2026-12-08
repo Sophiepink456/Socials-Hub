@@ -360,6 +360,138 @@ export function PhotoSlotPicker({ p, setP, slot, page, setPage, stock, fits, lab
   );
 }
 
+// ---- Marketing team access -------------------------------------------------------------
+// The team code (checked on the server; only its scrambled form is in the code) unlocks
+// everything in the proposal and pack forms for this browser session: all the back-office
+// sections, the full page builder, and downloading the PDF straight away without proof-reading.
+const MKT_KEY = "hub-admin-ok";
+export function useMarketing() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const read = () => { try { setOn(sessionStorage.getItem(MKT_KEY) === "1"); } catch { setOn(false); } };
+    read();
+    window.addEventListener("hub-marketing", read);
+    return () => window.removeEventListener("hub-marketing", read);
+  }, []);
+  return on;
+}
+function setMarketing(on) {
+  try { if (on) sessionStorage.setItem(MKT_KEY, "1"); else sessionStorage.removeItem(MKT_KEY); } catch {}
+  window.dispatchEvent(new Event("hub-marketing"));
+}
+
+// The bar at the top of the section: enter the code, or (once in) download straight away.
+export function MarketingAccess({ onDownload, busy }) {
+  const on = useMarketing();
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+  async function unlock(e) {
+    e.preventDefault();
+    setMsg("");
+    setChecking(true);
+    try {
+      const r = await fetch("/api/proposals/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) { setMsg(j.error || "That code isn’t right."); return; }
+      setCode("");
+      setMarketing(true);
+    } finally { setChecking(false); }
+  }
+  if (on) {
+    return (
+      <div className="mkt-bar on">
+        <div><b>Marketing team access is on.</b> You can edit everything{onDownload ? " and download the PDF straight away, without proof-reading" : " in proposals, candidate packs and pitches, and download PDFs straight away"}.</div>
+        <div className="mkt-acts">
+          {onDownload ? <button type="button" className="btn btn-primary btn-small" onClick={onDownload} disabled={!!busy}>{busy || "Download PDF"}</button> : null}
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setMarketing(false)}>Turn off</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form className="mkt-bar" onSubmit={unlock}>
+      <div>Marketing team? Enter your code for full access.</div>
+      <div className="mkt-acts">
+        <input className="input" type="password" inputMode="numeric" autoComplete="off" aria-label="Marketing team code" placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} style={{ width: 110 }} />
+        <button type="submit" className="btn btn-ghost btn-small" disabled={checking || !code.trim()}>{checking ? "Checking…" : "Unlock"}</button>
+      </div>
+      {msg ? <div className="hint warn" style={{ flexBasis: "100%", margin: 0 }}>{msg}</div> : null}
+    </form>
+  );
+}
+
+// For everyone else, "Add more pages" is a request: upload the document(s) with what should be
+// added and say where; the marketing team builds the pages before it goes out.
+export function PageRequest({ p, setP }) {
+  const req = p.pageRequest || { files: [], note: "" };
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const save = (next) => setP((cur) => ({ ...cur, pageRequest: { ...(cur.pageRequest || { files: [], note: "" }), ...next } }));
+  async function upload(list) {
+    setMsg("");
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    if (req.files.length + files.length > 5) { setMsg("Up to 5 documents."); return; }
+    setBusy(true);
+    try {
+      const done = [];
+      for (const file of files) {
+        if (file.size > 4 * 1024 * 1024) { setMsg(`“${file.name}” is over 4 MB. Please send a smaller copy.`); continue; }
+        const fd = new FormData(); fd.append("file", file);
+        const r = await fetch("/api/proposals/upload", { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok) { setMsg(j.error || "Upload failed."); continue; }
+        done.push({ url: j.url, name: j.name });
+      }
+      if (done.length) setP((cur) => { const pr = cur.pageRequest || { files: [], note: "" }; return { ...cur, pageRequest: { ...pr, files: [...pr.files, ...done] } }; });
+    } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 0 }}>Need extra pages? Upload the document with the information you want adding, and tell us where it should go. The marketing team will build the pages in our style before it’s sent.</p>
+      <div className="actions">
+        <label className="btn btn-primary btn-small" style={{ cursor: busy ? "wait" : "pointer" }}>
+          {busy ? "Uploading…" : req.files.length ? "Upload another document" : "Upload a document"}
+          <input type="file" multiple accept=".docx,.doc,.pdf,.txt,.pptx,.xlsx,image/*" style={{ display: "none" }} disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+        </label>
+      </div>
+      {req.files.length ? (
+        <ul className="req-files">
+          {req.files.map((f, i) => (
+            <li key={i}>
+              <a href={f.url} target="_blank" rel="noreferrer">{f.name}</a>
+              <button type="button" className="link muted" onClick={() => save({ files: req.files.filter((_, j) => j !== i) })}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {msg ? <div className="hint warn">{msg}</div> : null}
+      <div className="row" style={{ marginTop: 10 }}>
+        <label className="label" htmlFor="req-note"><span>What should be added, and where?</span><Count value={req.note || ""} max={800} /></label>
+        <textarea id="req-note" className="input" rows={4} maxLength={800} value={req.note || ""} spellCheck lang="en-GB" onChange={(e) => save({ note: e.target.value })}
+          placeholder="e.g. Add the benefits guide as two pages after Our Approach, and the table of pay bands on its own page." />
+      </div>
+    </>
+  );
+}
+
+// What a consultant asked to have added, shown to the marketing team above the page builder.
+export function RequestedPages({ p }) {
+  const req = p.pageRequest;
+  if (!req || (!(req.files || []).length && !String(req.note || "").trim())) return null;
+  return (
+    <div className="mkt-bar req" style={{ display: "block", marginBottom: 14 }}>
+      <b>The consultant asked for pages to be added.</b>
+      {(req.files || []).length ? (
+        <ul className="req-files">{req.files.map((f, i) => <li key={i}><a href={f.url} target="_blank" rel="noreferrer">{f.name}</a></li>)}</ul>
+      ) : null}
+      {String(req.note || "").trim() ? <p style={{ margin: "6px 0 0", whiteSpace: "pre-line" }}>{req.note}</p> : null}
+      <p className="hint" style={{ margin: "6px 0 0" }}>Build them below: upload the document to lay it out automatically, or add pages by hand.</p>
+    </div>
+  );
+}
+
 // "Marketing admin" at the very bottom of the form: the team code downloads the PDF straight away,
 // skipping proof-reading (for documents marketing builds itself).
 export function AdminDownload({ onDownload, busy }) {
