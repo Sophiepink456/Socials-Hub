@@ -4,13 +4,13 @@ import { GATE_COOKIE, verifyGateToken, SLT_COOKIE, verifySltToken } from "./lib/
 
 // Open without signing in:
 // - the sign-in page itself, and Next.js's own files
-// - static design files (fonts, template images, letterhead artwork, headshots) the PDF and image makers load
+// - static design files (fonts, template images, letterhead artwork, 2026 brand artwork, headshots) the PDF and image makers load
 // - /api/files/…: stored PDFs and pictures, fetched by email attachments and the PDF maker
 //   (each needs its exact, unguessable address)
 // - /proposals/print and /letterhead/print: the pages the PDF maker prints (they only show data handed to them directly)
 //   and /slt/print (the same for SLT documents), plus the SLT artwork (stock photos and shapes only)
 // - the weekly storage tidy, which has its own check
-const OPEN = [/^\/slt\/print$/, /^\/slt\/(targets|induction)\/[\w.-]+\.(jpg|png|svg)$/, /^\/slt\/photos\/(t\/)?[a-f0-9]+\.jpg$/, /^\/login$/, /^\/api\/login$/, /^\/_next\//, /^\/favicon/, /^\/proposal\//, /^\/designs\//, /^\/headshots\//, /^\/elevation-logo\.png$/,
+const OPEN = [/^\/slt\/print$/, /^\/slt\/(targets|induction)\/[\w.-]+\.(jpg|png|svg)$/, /^\/slt\/photos\/(t\/)?[a-f0-9]+\.jpg$/, /^\/login$/, /^\/api\/login$/, /^\/_next\//, /^\/favicon/, /^\/proposal\//, /^\/brand26\/[\w.-]+\.(jpg|png|svg|webp)$/, /^\/designs\//, /^\/headshots\//, /^\/elevation-logo\.png$/,
   /^\/api\/files\//, /^\/proposals\/print$/, /^\/letterhead\/print$/, /^\/letterhead\/[\w.-]+\.(jpg|png|svg|woff2)$/, /^\/api\/cron\//];
 
 export async function middleware(req) {
