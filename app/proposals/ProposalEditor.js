@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { proposalPages } from "../../lib/proposal/pages";
 import { EXTRA_STYLES, styleById, defaultsFor, wordingFields } from "../../lib/proposal/extra";
 import {
-  APPROACH, CONSULTANTS, LIMITS, teamSize, PHOTO_SLOTS, STOCK_PHOTOS, blankProposal, emailFor, normalise, PAYMENT_TERMS, PAYMENT_NOTE,
+  APPROACH, PROPOSAL_CONSULTANTS, LIMITS, teamSize, PHOTO_SLOTS, STOCK_PHOTOS, blankProposal, emailFor, normalise, PAYMENT_TERMS, PAYMENT_NOTE,
   assignPhotos, photoFits, textFields, fieldName, SECTIONS,
   MAX_ROLES, roleProfileLimit, blankRole,
 } from "../../lib/proposal/data";
@@ -383,7 +383,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
             <label className="label" htmlFor="consultant1"><span>Consultant</span></label>
             <select id="consultant1" className="select" value={p.consultant1} onFocus={() => setPage("title")} onChange={(e) => pickConsultant(1, e.target.value)}>
               <option value="">Select a consultant</option>
-              {CONSULTANTS.map((n) => <option key={n} value={n}>{n}</option>)}
+              {withCurrent(PROPOSAL_CONSULTANTS, p.consultant1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div className="row">
@@ -398,7 +398,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
               <label className="label" htmlFor={`consultant${n}`}><span>{["", "", "Second", "Third", "Fourth"][n]} consultant</span></label>
               <select id={`consultant${n}`} className="select" value={p[`consultant${n}`] || ""} onFocus={() => setPage("title")} onChange={(e) => pickConsultant(n, e.target.value)}>
                 <option value="">Select a consultant</option>
-                {CONSULTANTS.filter((c) => c === p[`consultant${n}`] || ![1, 2, 3, 4].some((m) => m !== n && m <= size && p[`consultant${m}`] === c)).map((c) => <option key={c} value={c}>{c}</option>)}
+                {withCurrent(PROPOSAL_CONSULTANTS, p[`consultant${n}`]).filter((c) => c === p[`consultant${n}`] || ![1, 2, 3, 4].some((m) => m !== n && m <= size && p[`consultant${m}`] === c)).map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           ))}
@@ -799,6 +799,9 @@ function useAds() {
   return st;
 }
 const thumbUrl = (a) => a.thumb || `/api/proposals/ads/thumb?id=${encodeURIComponent(a.id)}&u=${encodeURIComponent(a.updated || "")}`;
+
+// The list of consultants, plus whoever is already chosen on an older proposal.
+const withCurrent = (list, cur) => (cur && !list.includes(cur) ? [...list, cur] : list);
 
 function BrandedAdPicker({ p, set, setPage, second }) {
   const F = second ? { id: "brandedAdId2", ad: "brandedAd2", fit: "brandedFit2" } : { id: "brandedAdId", ad: "brandedAd", fit: "brandedFit" };
