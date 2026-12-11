@@ -11,7 +11,7 @@ import { useSltDoc, downloadPdf } from "../useSltDoc";
 const small = { background: "none", border: 0, padding: "2px 4px", color: "var(--muted)", fontSize: 13, cursor: "pointer" };
 
 export default function TargetsEditor() {
-  const [d, setD, reset] = useSltDoc("slt-targets", blankTargets, normaliseTargets);
+  const [d, setD, reset] = useSltDoc("slt-targets-sbm", blankTargets, normaliseTargets);
   const [open, setOpen] = useState(0);
   const [adding, setAdding] = useState("skills1");
   const [busy, setBusy] = useState("");
