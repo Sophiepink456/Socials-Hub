@@ -115,7 +115,7 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
   if (!doc) {
     return (
       <div className="lh-start">
-        {!review && brand === "standard" ? <MarketingAccess /> : null}
+        {!review ? <MarketingAccess /> : null}
         {picker}
         <button type="button" className={"lh-drop" + (drag ? " on" : "")} disabled={!!busy}
           onClick={() => input.current && input.current.click()}
@@ -134,7 +134,7 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
   const c = doc.cover;
   return (
     <>
-    {!review && doc.brand === "standard" ? <MarketingAccess onDownload={doc.blocks.length || c.on ? download : null} busy={busy === "Making your PDF…" ? busy : ""} /> : null}
+    {!review ? <MarketingAccess onDownload={doc.blocks.length || c.on ? download : null} busy={busy === "Making your PDF…" ? busy : ""} /> : null}
     <div className="editor lh-editor">
       <div className="panel">
         {picker}
