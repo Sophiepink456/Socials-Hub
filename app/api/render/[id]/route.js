@@ -8,6 +8,7 @@ import renderJobAd from "../../../../lib/render/job-ad";
 import { Cover, TextSlide, ContactSlide } from "../../../../lib/render/job-slides";
 import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate";
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
+import { JobAd26, JobCover26, JobText26, Ideal26, Contact26 } from "../../../../lib/render/jobs26";
 import { ReasonsCover, ReasonSlide, ReasonsEnd, REASON_LOOKS, VacanciesCover, VacancyJob, VacanciesEnd } from "../../../../lib/render/carousels";
 
 // "Green" -> "green"; anything unexpected falls back to the first colourway.
@@ -28,22 +29,20 @@ export const dynamic = "force-dynamic";
 // Each renderer gets the form values, the slide number and the resolved
 // asset addresses, and returns the JSX for that one slide.
 const RENDERERS = {
-  // Our job ad photos have the branding baked in; a stock photo gets it laid on top.
-  "job-ad": (v, a) => renderJobAd(v, { photo: a.photo, overlay: a.stock ? a.asset("job-cover/overlay.png") : "" }),
+  // 2026 rebrand (Brand System Figma → Social Designs → Job Adverts).
+  "job-ad": (v, a) => <JobAd26 v={v} photo={a.photo} a={a} />,
 
   "job-ideal": (v, a) =>
     a.slide === 0
-      ? <Cover v={v} photo={a.photo} overlay={a.asset("job-cover/overlay.png")} slides={2} />
-      : <TextSlide heading="Ideal Candidate" body={v.ideal} bg={a.asset("job-cover/slide-bg.png")} index={1} slides={2} />,
+      ? <JobCover26 v={v} photo={a.photo} a={a} slides={2} />
+      : <Ideal26 v={v} photo={a.photo} a={a} index={1} slides={2} />,
 
   "job-carousel": (v, a) => {
-    const bg = a.asset("job-cover/slide-bg.png");
-    if (a.slide === 0) return <Cover v={v} photo={a.photo} overlay={a.asset("job-cover/overlay.png")} slides={4} />;
-    if (a.slide === 1) return <TextSlide heading="About the Role" body={v.about} bullets bg={bg} index={1} slides={4} />;
-    if (a.slide === 2) return <TextSlide heading="Package" body={v.package} bullets bg={bg} index={2} slides={4} />;
+    if (a.slide === 0) return <JobCover26 v={v} photo={a.photo} a={a} slides={4} />;
+    if (a.slide === 1) return <JobText26 heading="About the role" body={v.about} photo={a.photo} a={a} index={1} slides={4} />;
+    if (a.slide === 2) return <JobText26 heading="Package" body={v.package} photo={a.photo} a={a} index={2} slides={4} />;
     const hs = headshotFor(v.consultant);
-    return <ContactSlide question={v.question} name={v.consultant} phone={v.phone}
-      headshot={hs ? a.origin + hs : ""} bg={bg} index={3} slides={4} />;
+    return <Contact26 v={v} headshot={hs ? a.origin + hs : ""} a={a} index={3} slides={4} />;
   },
 
   "candidate-ad": (v, a) => <CandidateCover v={v} photo={a.photo} overlay={a.asset("candidate/overlay.png")} slides={1} />,
@@ -97,13 +96,23 @@ const FONT_FILES = [
   ["Area-Light.otf", 300], ["Area-Regular.otf", 400], ["Area-Medium.otf", 500], ["Area-SemiBold.otf", 600],
   ["Area-Bold.otf", 700], ["Area-ExtraBold.otf", 800], ["Area-Black.otf", 900],
 ];
+// Google Sans Flex for the 2026 designs ("GSF"): fixed-weight copies of the variable font
+// (public/letterhead/GoogleSansFlex.woff2), made with fontTools as the renderer can't read woff2.
+// Three optical sizes, as Figma sets them by text size: "GSF" (small text, opsz 18), "GSF Mid"
+// (30-40px, opsz 36) and "GSF Display" (big headings, opsz 96).
+const GSF_FILES = [
+  ["GSF", "GoogleSansFlex-Regular.ttf", 400], ["GSF", "GoogleSansFlex-Medium.ttf", 500], ["GSF", "GoogleSansFlex-SemiBold.ttf", 600], ["GSF", "GoogleSansFlex-Bold.ttf", 700],
+  ["GSF Mid", "GoogleSansFlexMid-Regular.ttf", 400], ["GSF Mid", "GoogleSansFlexMid-Medium.ttf", 500], ["GSF Mid", "GoogleSansFlexMid-Bold.ttf", 700],
+  ["GSF Display", "GoogleSansFlexDisplay-Regular.ttf", 400], ["GSF Display", "GoogleSansFlexDisplay-Medium.ttf", 500], ["GSF Display", "GoogleSansFlexDisplay-Bold.ttf", 700],
+];
 let fontsPromise;
 function loadFonts() {
   if (!fontsPromise) {
     const dir = path.join(process.cwd(), "app", "fonts");
-    fontsPromise = Promise.all(
-      FONT_FILES.map(async ([f, weight]) => ({ name: "Area", data: await readFile(path.join(dir, f)), weight, style: "normal" }))
-    ).catch((e) => { fontsPromise = null; throw e; });
+    fontsPromise = Promise.all([
+      ...FONT_FILES.map(async ([f, weight]) => ({ name: "Area", data: await readFile(path.join(dir, f)), weight, style: "normal" })),
+      ...GSF_FILES.map(async ([name, f, weight]) => ({ name, data: await readFile(path.join(dir, f)), weight, style: "normal" })),
+    ]).catch((e) => { fontsPromise = null; throw e; });
   }
   return fontsPromise;
 }
