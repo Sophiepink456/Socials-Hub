@@ -140,6 +140,8 @@ export async function GET(req, { params }) {
     if (design.stock && isStockPhoto(asked)) { stock = true; path = asked; }
     else if (asked.startsWith("/designs/") && !asked.includes("..")) path = asked;
     // The home-screen preview always uses the first photo, so the card is steady.
+    // The home-screen card shows the Figma's own example photo for that slide, when it has one.
+    else if (isSample && design.samplePhotos && design.samplePhotos[slide]) path = design.samplePhotos[slide];
     else if (isSample) {
       const pool = photoPool(set, values.division);
       // Cover uses the chosen sample photo; later slides step through the pool.
