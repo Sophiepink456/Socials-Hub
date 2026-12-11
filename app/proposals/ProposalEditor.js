@@ -372,7 +372,8 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
               {(Number(p.logoSize) || 100) !== 100 ? <button type="button" className="link" onClick={() => set("logoSize", 100)}>Back to standard size</button> : null}
             </div>
           ) : null}
-          <Check label="Keep the logo’s own colours (otherwise it’s shown in white)" path="logoColour" page="title" {...f} />
+          <Check label="Show the logo in white" path="logoWhite" page="title" {...f}
+            hint="The logo appears in its own colours. Tick this if it has dark lettering that won’t show up on the dark background." />
           <Check label="Is this an NDA-led confidential search?" path="nda" page="contents" {...f}
             hint="Removes the Branded Campaigns page and “Branded Media Adverts”, and renumbers the contents." />
           {pic("photoTitle", "Title page picture")}

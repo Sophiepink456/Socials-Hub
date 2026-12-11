@@ -376,8 +376,8 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <input id="logoSize" type="range" min={60} max={250} step={5} value={Number(p.logoSize) || 100} style={{ width: "100%" }} onChange={(e) => { set("logoSize", Number(e.target.value)); setPage("title"); }} />
             </div>
           ) : null}
-          <Check label="Keep the logo’s own colours (otherwise it’s shown in white)" path="logoColour" page="title" {...f}
-            hint="The logo sits on a dark background, so use white if the logo has dark lettering." />
+          <Check label="Show the logo in white" path="logoWhite" page="title" {...f}
+            hint="The logo appears in its own colours. Tick this if it has dark lettering that won’t show up on the dark background." />
           <div className="row">
             <label className="label"><span>Brand colours</span></label>
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
