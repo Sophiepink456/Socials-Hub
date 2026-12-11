@@ -1,6 +1,5 @@
 "use client";
-// The black bar along the top. On the sign-in page it shows just the Elevation logo, on the
-// left where "Marketing Hub" usually is.
+// The black bar along the top. On the sign-in page it shows just the Elevation logo, centred.
 import { usePathname } from "next/navigation";
 
 export default function TopBar() {
@@ -8,7 +7,7 @@ export default function TopBar() {
   /* eslint-disable @next/next/no-img-element */
   if (signIn) {
     return (
-      <header className="bar">
+      <header className="bar" style={{ justifyContent: "center" }}>
         <img src="/brand26/logo-white.svg" alt="Elevation" className="bar-logo" />
       </header>
     );
