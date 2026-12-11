@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getDesign, slideCount, photoSlides, visibleFields } from "../../../lib/designs";
-import { randomPhoto, HEADSHOTS } from "../../../lib/photos";
+import { randomPhoto } from "../../../lib/photos";
+import { PROPOSAL_CONSULTANTS } from "../../../lib/proposal/data";
 import { fileName, SALARY_TYPES, formatSalary, salaryError, moneyDigits, rateText } from "../../../lib/text";
 import { isStockPhoto, stockPath } from "../../../lib/stock";
 import { PhotoFramer } from "../../proposals/kit";
@@ -319,7 +320,7 @@ function Field({ f, values, set, onFocus }) {
       {f.type === "select" || f.type === "consultant" ? (
         <select id={f.key} className="select" value={v} onFocus={onFocus} onChange={(e) => set(f.key, e.target.value)}>
           {f.default ? null : <option value="">{f.placeholder || "Select"}</option>}
-          {(f.type === "consultant" ? HEADSHOTS.map((h) => h.name) : f.options).map((o) => (<option key={o} value={o}>{o}</option>))}
+          {(f.type === "consultant" ? (v && !PROPOSAL_CONSULTANTS.includes(v) ? [v, ...PROPOSAL_CONSULTANTS] : PROPOSAL_CONSULTANTS) : f.options).map((o) => (<option key={o} value={o}>{o}</option>))}
         </select>
       ) : f.type === "textarea" || f.type === "pins" ? (
         <textarea id={f.key} className="input" rows={f.rows || 4} value={v} placeholder={f.placeholder}
