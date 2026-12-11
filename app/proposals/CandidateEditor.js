@@ -170,26 +170,32 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
 
   async function findFromWebsite() {
     if (!p.clientWebsite.trim()) { setSiteState({ busy: false, msg: "Add the client's website address first." }); return; }
+    const url = p.clientWebsite, company = p.clientName, hadLogo = !!p.clientLogo;
     setSiteState({ busy: true, msg: "Reading the website and picking photos… this takes up to a minute." });
+    // Same as proposals: photos/logo and the About draft run together. The homepage picture and
+    // colours wait until the photos are done, as three website readers at once can fail on the server.
     const about = draftAbout();
-    const extras = getExtras(p.clientWebsite, p.clientLogo);
-    try {
-      const res = await fetch("/api/proposals/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: p.clientWebsite, company: p.clientName }) });
-      const r = await res.json();
+    const scrape = async () => {
+      const res = await fetch("/api/proposals/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, company }) });
+      const r = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(r.error || "Couldn't read that website.");
+      return r;
+    };
+    let logo = "";
+    try {
+      let r;
+      try { r = await scrape(); } catch { setSiteState({ busy: true, msg: "Trying the website again…" }); r = await scrape(); }
       const placed = assignPackPhotos(r.photos || []);
+      logo = r.logo || "";
       setP((cur) => ({ ...cur, sitePhotos: r.photos || [], ...placed, ...(r.logo && !cur.clientLogo ? { clientLogo: r.logo } : {}) }));
       const n = (r.photos || []).length, k = Object.keys(placed).length;
       setSiteState({ busy: false, msg: `${n ? `Found ${n} usable photo${n === 1 ? "" : "s"} and placed ${k} of ${PACK_PHOTO_SLOTS.length}.` : "No usable photos on that site, so our own photos stay in."} ${r.logo ? `Logo found (${r.logoSource}).` : "No logo found. Please upload it below."} Swap any picture in section 10.` });
-      // Colours are best taken from the logo, which may only just have been found.
-      await extras;
-      if (r.logo && !p.clientLogo) getExtras("", r.logo).then(() => {}).catch(() => {});
       setPage("title");
-    } catch (e) { setSiteState({ busy: false, msg: e.message }); }
-    // The About draft runs alongside the photo and homepage readers. If it failed while they were
-    // busy, try it once more now they've finished.
-    await extras.catch(() => {});
-    if (!(await about)) await draftAbout("Trying the About section again…");
+    } catch (e) { setSiteState({ busy: false, msg: e.message || "Couldn't read that website. Please try again." }); }
+    const aboutOk = await about;
+    // Colours are best taken from the logo, which may only just have been found.
+    await getExtras(url, hadLogo ? p.clientLogo : logo || p.clientLogo).catch(() => {});
+    if (!aboutOk) await draftAbout("Trying the About section again…");
   }
 
   async function draftAbout(startMsg) {
