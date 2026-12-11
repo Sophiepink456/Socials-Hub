@@ -5,6 +5,7 @@ import { getDesign, slideCount, photoSlides, visibleFields } from "../../../lib/
 import { randomPhoto, HEADSHOTS } from "../../../lib/photos";
 import { fileName, SALARY_TYPES, formatSalary, salaryError, moneyDigits, rateText } from "../../../lib/text";
 import { isStockPhoto, stockPath } from "../../../lib/stock";
+import { PhotoFramer } from "../../proposals/kit";
 
 export default function Editor({ id }) {
   const design = getDesign(id);
@@ -20,6 +21,12 @@ export default function Editor({ id }) {
   const withPhoto = photoSlides(design, values);
   // One photo per photo slide, keyed by slide number.
   const [photos, setPhotos] = useState({});
+  // Where each part-slide photo sits ({src, x, y}); it only applies while that photo is on the slide.
+  const [framing, setFraming] = useState({});
+  const posFor = (n) => {
+    const f = framing[n];
+    return design.photoFrames && design.photoFrames[n] && f && f.src === photos[n] ? f : null;
+  };
   const [slide, setSlide] = useState(0);
   const [src, setSrc] = useState("");
   const [loading, setLoading] = useState(false);
@@ -56,7 +63,8 @@ export default function Editor({ id }) {
   }, [values]);
 
   const urlFor = (n) =>
-    `/api/render/${design.id}?${query}${multi ? `&slide=${n}` : ""}${photos[n] ? `&photo=${encodeURIComponent(photos[n])}` : ""}`;
+    `/api/render/${design.id}?${query}${multi ? `&slide=${n}` : ""}${photos[n] ? `&photo=${encodeURIComponent(photos[n])}` : ""}` +
+    (posFor(n) ? `&px=${posFor(n).x}&py=${posFor(n).y}` : "");
 
   // Keep the open slide in range when the number of slides drops.
   useEffect(() => { if (slide > count - 1) setSlide(count - 1); }, [slide, count]);
@@ -70,7 +78,7 @@ export default function Editor({ id }) {
     }, 350);
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [design.id, query, slide, photos]);
+  }, [design.id, query, slide, photos, framing]);
 
   const set = (k, v) => setValues((s) => ({ ...s, [k]: v }));
 
@@ -163,6 +171,14 @@ export default function Editor({ id }) {
         {design.stock && withPhoto.length ? (
           <StockSearch onPick={useStock} current={photos[withPhoto.includes(slide) ? slide : withPhoto[0]]}
             target={multi ? (withPhoto.includes(slide) ? slide : withPhoto[0]) + 1 : null} />
+        ) : null}
+
+        {design.photoFrames && design.photoFrames[slide] && photos[slide] ? (
+          <div className="row">
+            <div className="label"><span>Move the photo <span className="opt">(optional)</span></span></div>
+            <PhotoFramer src={photos[slide]} slot={design.photoFrames[slide]} pos={posFor(slide)}
+              onChange={(p) => setFraming((cur) => ({ ...cur, [slide]: { src: photos[slide], x: p.x, y: p.y } }))} />
+          </div>
         ) : null}
 
         <div className="actions">

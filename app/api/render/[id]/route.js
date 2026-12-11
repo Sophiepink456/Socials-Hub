@@ -1,6 +1,7 @@
 import { siteOrigin } from "../../../../lib/server/origin";
 import { ImageResponse } from "next/og";
 import { getDesign, slideCount, photoSlides, jobCount } from "../../../../lib/designs";
+import imageSize from "image-size";
 import { randomPhoto, photoPool, headshotFor } from "../../../../lib/photos";
 import { fileName, formatSalary } from "../../../../lib/text";
 import { isStockPhoto } from "../../../../lib/stock";
@@ -162,7 +163,18 @@ export async function GET(req, { params }) {
 
   const fonts = await loadFonts();
 
-  const jsx = render(values, { photo, stock, slide, origin, asset: (p) => `${origin}/designs/${p}` });
+  // Where the photo sits in a part-slide photo band, from dragging it in the editor (0-100 each way).
+  const num = (k) => { const n = parseFloat(searchParams.get(k)); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50; };
+  let pos = null;
+  if (photo && design.photoFrames && design.photoFrames[slide] && (searchParams.has("px") || searchParams.has("py"))) {
+    try {
+      const r = await fetch(photo, { headers: { cookie: req.headers.get("cookie") || "" } });
+      const { width, height } = imageSize(Buffer.from(await r.arrayBuffer()));
+      if (width && height) pos = { x: num("px"), y: num("py"), w: width, h: height };
+    } catch { /* fall back to a centred photo */ }
+  }
+
+  const jsx = render(values, { photo, stock, slide, origin, pos, asset: (p) => `${origin}/designs/${p}` });
   const base = fileName(values.title || design.title, "png").replace(/\.png$/, "");
 
   return new ImageResponse(jsx, {
