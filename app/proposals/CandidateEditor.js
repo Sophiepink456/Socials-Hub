@@ -383,11 +383,11 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
               <label className="check" style={{ gap: 8 }}>
                 <ColourBox value={p.accent || DEFAULT_ACCENT} onPick={(v) => { setColour("accent", v); setPage("role"); }} />
-                Accent <span className="opt">(full stops, icons, lines)</span>
+                Accent, a light colour <span className="opt">(About panel, client name, full stops, icons, lines)</span>
               </label>
               <label className="check" style={{ gap: 8 }}>
                 <ColourBox value={p.dark || DEFAULT_DARK} onPick={(v) => { setColour("dark", v); setPage("about"); }} />
-                Dark <span className="opt">(About panel, End page)</span>
+                Dark <span className="opt">(End page background)</span>
               </label>
             </div>
             <div className="hint">
@@ -396,6 +396,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               {" · "}
               <button type="button" className="link" onClick={() => setP((c) => ({ ...c, accent: DEFAULT_ACCENT, dark: DEFAULT_DARK, coloursAuto: false }))}>Use Elevation colours</button>
               {colourMsg ? <div style={{ marginTop: 4 }}>{colourMsg}</div> : null}
+              {p.accent && p.accent.toLowerCase() !== DEFAULT_ACCENT && lightness(p.accent) < 0.6 ? <div style={{ marginTop: 4, color: "#b45309" }}>The accent should be a light colour, like the light blue on the Bioscapes pack. Pick a lighter shade in the accent box.</div> : null}
             </div>
           </div>
           {pic("photoTitle", "Title page picture")}
@@ -726,3 +727,11 @@ function ColourBox({ value, onPick }) {
 }
 
 const withCurrent = (list, cur) => (cur && !list.includes(cur) ? [...list, cur] : list);
+
+// 0 (black) to 1 (white): HSL lightness of a #rrggbb colour.
+function lightness(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return 1;
+  const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+  return (Math.max(...v) + Math.min(...v)) / 2;
+}
