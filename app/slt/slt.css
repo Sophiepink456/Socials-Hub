@@ -3,7 +3,7 @@
 @font-face { font-family: "PoppinsP"; src: url("/proposal/fonts/Poppins-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
 @font-face { font-family: "PoppinsP"; src: url("/proposal/fonts/Poppins-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: block; }
 
-.ind { position: relative; overflow: hidden; isolation: isolate; background: #292728; color: #fff; font-family: "PoppinsP", system-ui, sans-serif;
+.ind { position: relative; overflow: hidden; isolation: isolate; background: #292728; color: #fff; font-family: "GSF", system-ui, sans-serif; font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
 .ind * { box-sizing: border-box; margin: 0; padding: 0; }
 .ind .ind-pre { white-space: pre-line; }
