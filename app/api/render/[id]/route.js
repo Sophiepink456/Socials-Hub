@@ -182,7 +182,7 @@ export async function GET(req, { params }) {
     } catch { /* fall back to a centred photo */ }
   }
 
-  const jsx = render(values, { photo, stock, slide, origin, pos, asset: (p) => `${origin}/designs/${p}` });
+  const jsx = render(values, { photo, stock, slide, origin, pos, asset: (p) => `${origin}/designs/${p}${p.startsWith("rb26/") ? "?v=2" : ""}` });
   const base = fileName(values.title || design.title, "png").replace(/\.png$/, "");
 
   return new ImageResponse(jsx, {
