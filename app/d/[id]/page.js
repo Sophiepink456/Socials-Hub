@@ -4,7 +4,7 @@ import Editor from "./Editor";
 
 export default function DesignPage({ params }) {
   const design = getDesign(params.id);
-  if (!design) notFound();
+  if (!design || design.hidden) notFound();
   return (
     <main className="wrap">
       <a href="/marketing" className="back">← All designs</a>

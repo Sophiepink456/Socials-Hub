@@ -142,7 +142,7 @@ export default function Home() {
         <p className="eh-lede">Pick the post you want to make, fill in the details and download it ready for LinkedIn.</p>
 
         <div className="grid">
-          {DESIGNS.map((d) => (
+          {DESIGNS.filter((d) => !d.hidden).map((d) => (
             <a key={d.id} href={`/d/${d.id}`} className="card">
               <h2 className="card-title">{d.title}</h2>
               <div className="card-img">
