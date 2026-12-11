@@ -189,7 +189,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
       logo = r.logo || "";
       setP((cur) => ({ ...cur, sitePhotos: r.photos || [], ...placed, ...(r.logo && !cur.clientLogo ? { clientLogo: r.logo } : {}) }));
       const n = (r.photos || []).length, k = Object.keys(placed).length;
-      setSiteState({ busy: false, msg: `${n ? `Found ${n} usable photo${n === 1 ? "" : "s"} and placed ${k} of ${PACK_PHOTO_SLOTS.length}.` : "No usable photos on that site, so our own photos stay in."} ${r.logo ? `Logo found (${r.logoSource}).` : "No logo found. Please upload it below."} Swap any picture in section 10.` });
+      setSiteState({ busy: false, msg: `${n ? `Found ${n} usable photo${n === 1 ? "" : "s"} and placed ${k} of ${PACK_PHOTO_SLOTS.length}.` : "No usable photos on that site, so our own photos stay in."}${n && k < PACK_PHOTO_SLOTS.length ? " The other spots keep our photos, as the site didn't have pictures big enough to stay sharp there." : ""} ${r.logo ? `Logo found (${r.logoSource}).` : "No logo found. Please upload it below."} Swap any picture in that page’s section.` });
       setPage("title");
     } catch (e) { setSiteState({ busy: false, msg: e.message || "Couldn't read that website. Please try again." }); }
     const aboutOk = await about;
