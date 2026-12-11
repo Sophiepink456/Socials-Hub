@@ -305,7 +305,7 @@ function Field({ f, values, set, onFocus }) {
   if (f.maxLines) {
     const ls = v.split(/\r?\n/).filter((l) => l.trim());
     const long = ls.some((l) => l.length > f.max);
-    count = { text: `${ls.length}/${f.maxLines} points`, over: ls.length > f.maxLines || long };
+    count = { text: `${ls.length}/${f.maxLines} ${f.unit || "points"}`, over: ls.length > f.maxLines || long };
   } else if (f.max && f.type !== "select" && f.type !== "consultant") {
     count = { text: `${v.length}/${f.max}`, over: v.length > f.max };
   }
@@ -321,7 +321,7 @@ function Field({ f, values, set, onFocus }) {
           {f.default ? null : <option value="">{f.placeholder || "Select"}</option>}
           {(f.type === "consultant" ? HEADSHOTS.map((h) => h.name) : f.options).map((o) => (<option key={o} value={o}>{o}</option>))}
         </select>
-      ) : f.type === "textarea" ? (
+      ) : f.type === "textarea" || f.type === "pins" ? (
         <textarea id={f.key} className="input" rows={f.rows || 4} value={v} placeholder={f.placeholder}
           onFocus={onFocus} onChange={(e) => set(f.key, e.target.value)} />
       ) : (
@@ -330,6 +330,7 @@ function Field({ f, values, set, onFocus }) {
       )}
 
       {f.hint ? <div className="hint">{f.hint}</div> : null}
+      {f.type === "pins" ? <PinCheck text={v} /> : null}
       {count && count.over && f.maxLines ? <div className="hint warn">Keep to {f.maxLines} points of up to {f.max} characters so it fits.</div> : null}
 
       {f.toggle ? (
@@ -425,6 +426,30 @@ function StockSearch({ onPick, current, target }) {
       {items.length ? (
         <div className="hint stock-credit">Photos from <a href="https://pixabay.com" target="_blank" rel="noreferrer">Pixabay</a></div>
       ) : null}
+    </div>
+  );
+}
+
+// Hiring Map: says which typed locations the map couldn't find (they go in the corner like "Remote").
+function PinCheck({ text }) {
+  const [missing, setMissing] = useState([]);
+  useEffect(() => {
+    const locs = [...new Set(String(text || "").split(/\r?\n/).map((l) => l.split("|")[0].trim()).filter(Boolean))];
+    if (!locs.length) { setMissing([]); return; }
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/hiring-map?" + locs.map((q) => "q=" + encodeURIComponent(q)).join("&"));
+        const j = await r.json();
+        setMissing(j.results.filter((x) => x.kind === "unknown").map((x) => x.q));
+      } catch { /* leave the last answer */ }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [text]);
+  if (!missing.length) return null;
+  return (
+    <div className="hint warn">
+      Couldn’t find {missing.map((m) => `“${m}”`).join(", ")} on the map, so {missing.length > 1 ? "they go" : "it goes"} in the corner with Remote.
+      Try a nearby town or the county name.
     </div>
   );
 }

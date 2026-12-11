@@ -1,6 +1,6 @@
 import { siteOrigin } from "../../../../lib/server/origin";
 import { ImageResponse } from "next/og";
-import { getDesign, slideCount, photoSlides, jobCount } from "../../../../lib/designs";
+import { getDesign, slideCount, photoSlides, jobCount, mapCount } from "../../../../lib/designs";
 import imageSize from "image-size";
 import { randomPhoto, photoPool, headshotFor } from "../../../../lib/photos";
 import { fileName, formatSalary } from "../../../../lib/text";
@@ -9,6 +9,7 @@ import renderJobAd from "../../../../lib/render/job-ad";
 import { Cover, TextSlide, ContactSlide } from "../../../../lib/render/job-slides";
 import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate";
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
+import { MapCover26, MapSlide26 } from "../../../../lib/render/hiringmap26";
 import { RoleList26, Statement26, Review26, StandardAd26 } from "../../../../lib/render/social26";
 import { JobAd26, JobCover26, JobText26, Ideal26, Contact26, CandidateAd26, AboutCandidate26 } from "../../../../lib/render/jobs26";
 import { ReasonsCover26, ReasonSlide26, ReasonsEnd26, CandidatesCover26, CandidateSlide26, CandidatesEnd26, VacanciesCover26, VacancyJob26, VacanciesEnd26 } from "../../../../lib/render/carousels26";
@@ -63,6 +64,11 @@ const RENDERERS = {
   statement: (v, a) => <Statement26 v={v} a={a} />,
 
   "standard-ad": (v, a) => <StandardAd26 v={v} a={a} />,
+
+  "hiring-map": (v, a) => {
+    const slides = mapCount(v) + 1;
+    return a.slide === 0 ? <MapCover26 v={v} a={a} slides={slides} /> : <MapSlide26 v={v} n={a.slide} a={a} slides={slides} />;
+  },
 
   testimonial: (v, a) => <Review26 v={v} a={a} slide={a.slide} slides={clean26(v.quote2) ? 2 : 1} />,
 
