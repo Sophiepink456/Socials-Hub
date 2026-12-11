@@ -5,7 +5,7 @@ export const metadata = { title: "Sign in · Elevation Hub", robots: { index: fa
 
 export default function LoginPage() {
   return (
-    <main className="wrap">
+    <main className="wrap login-wrap">
       <h1 className="h1">Elevation Hub<span className="g">.</span></h1>
       <p className="lede">For Elevation staff only. Enter the hub password to carry on.</p>
       <Suspense fallback={null}><LoginForm /></Suspense>

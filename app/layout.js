@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import "./globals.css";
+import TopBar from "./TopBar";
 
 const area = localFont({
   src: [
@@ -18,16 +19,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={area.variable}>
       <body>
-        <header className="bar">
-          <a href="/marketing" className="brand">
-            <span className="dot" aria-hidden="true" />
-            Marketing Hub
-          </a>
-          <a href="/" title="Elevation Hub home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand26/logo-white.svg" alt="Elevation Hub home" className="bar-logo" />
-          </a>
-        </header>
+        <TopBar />
         {children}
       </body>
     </html>

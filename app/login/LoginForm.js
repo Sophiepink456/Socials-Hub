@@ -19,7 +19,7 @@ export default function LoginForm() {
     } catch (x) { setState({ busy: false, err: x.message || "Couldn't sign in." }); }
   }
   return (
-    <form className="panel" style={{ maxWidth: 420 }} onSubmit={submit}>
+    <form className="panel login-panel" onSubmit={submit}>
       <div className="row">
         <label className="label" htmlFor="pw"><span>Password</span></label>
         <input id="pw" type="password" className="input" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" required />

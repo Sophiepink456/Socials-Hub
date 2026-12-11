@@ -524,3 +524,8 @@ a.eh-tile:hover .eh-go svg { transform: translateX(4px); }
 .req-files { margin: 8px 0 0; padding-left: 18px; }
 .req-files li { display: flex; gap: 10px; align-items: baseline; margin: 2px 0; }
 .tool-img.soon-light { display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #f3f3f3 0 14px, #ececec 14px 28px); }
+
+/* Sign-in page: everything centred on the page, across and down. */
+.login-wrap { min-height: calc(100vh - 140px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 24px; }
+.login-wrap .lede { margin-left: auto; margin-right: auto; }
+.login-panel { width: 100%; max-width: 420px; text-align: left; }
