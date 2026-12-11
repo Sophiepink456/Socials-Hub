@@ -425,7 +425,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
         </Section>
 
         <Section title={`${review ? 3 : 4}. About ${p.clientName || "the client"}`} open={open === "about"} onToggle={() => toggle("about")} done={!!p.about}>
-          <Text label="About the client" path="about" max={L.about} multiline rows={12} page="about" {...f} hint="Start a new line for a new paragraph." />
+          <Text label="About the client" path="about" max={L.about} multiline rows={12} page="about" {...f} hint="Start a new line for a new paragraph. Start a line with “- ” for a bullet point or “## ” for a bold subheading, and put **stars** round words to make them bold." />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: -6 }}>
             <button type="button" className="btn btn-ghost btn-small" onClick={draftAbout} disabled={aboutState.busy}>{aboutState.busy ? "Writing…" : p.about ? "Redraft from the website" : "Draft from the website"}</button>
             {aboutState.draft ? <button type="button" className="btn btn-primary btn-small" onClick={() => { set("about", aboutState.draft); setAboutState({ busy: false, msg: "Replaced with the website draft. Edit as needed.", draft: "" }); setPage("about"); }}>Use the new draft</button> : null}
@@ -449,7 +449,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
 
         <Section title={`${review ? 4 : 5}. The Opportunity`} open={open === "opportunity"} onToggle={() => toggle("opportunity")} done={!!p.opportunity}>
           <Text label="The opportunity" path="opportunity" max={L.opportunity} multiline rows={10} page="opportunity" {...f}
-            hint="Why the role exists and why it’s a good move. Start a new line for a new paragraph." />
+            hint="Why the role exists and why it’s a good move. Start a new line for a new paragraph; “- ” for a bullet point, “## ” for a bold subheading, **stars** for bold." />
           {pic("photoOpportunity", "The Opportunity picture")}
         </Section>
 
@@ -459,7 +459,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
           <Text label="Reporting to" path="reportingTo" max={L.reportingTo} page="role" {...f} />
           {!p.noDirectReports ? <Text label="Direct reports" path="directReports" max={L.directReports} page="role" {...f} /> : null}
           <Check label="No direct reports (remove this line)" path="noDirectReports" page="role" {...f} />
-          <Text label="Role profile" path="roleProfile" max={L.roleProfile} multiline rows={10} page="role" {...f} hint="Start a new line for a new paragraph." />
+          <Text label="Role profile" path="roleProfile" max={L.roleProfile} multiline rows={10} page="role" {...f} hint="Start a new line for a new paragraph. Start a line with “- ” for a bullet point or “## ” for a bold subheading, and put **stars** round words to make them bold." />
           {pic("photoRole", "The Role picture")}
         </Section>
 
@@ -483,7 +483,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
           <Text label="Salary" path="salary" max={L.salary} page="offer" placeholder="e.g. £80,000 - £90,000" {...f} />
           <Text label="Contract" path="contract" max={L.contract} multiline rows={2} page="offer" placeholder="e.g. Permanent afternoon shift: Monday–Thursday, 2pm–Midnight" {...f} hint="Longer lines wrap underneath on the page." />
           <LinesBox label="Benefits" path="benefits" max={L.benefits} each={L.benefit} placeholder="Benefit" page="offer" {...f} />
-          <Text label="Why this role stands out" path="why" max={L.why} multiline rows={7} page="offer" {...f} />
+          <Text label="Why this role stands out" path="why" max={L.why} multiline rows={7} page="offer" {...f} hint="Start a new line for a new paragraph. Start a line with “- ” for a bullet point or “## ” for a bold subheading, and put **stars** round words to make them bold." />
           {pic("photoOffer", "What’s on Offer picture")}
         </Section>
 
