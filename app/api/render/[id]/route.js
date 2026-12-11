@@ -10,7 +10,7 @@ import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
 import { RoleList26, Statement26, Review26 } from "../../../../lib/render/social26";
 import { JobAd26, JobCover26, JobText26, Ideal26, Contact26, CandidateAd26, AboutCandidate26 } from "../../../../lib/render/jobs26";
-import { ReasonsCover, ReasonSlide, ReasonsEnd, REASON_LOOKS, VacanciesCover, VacancyJob, VacanciesEnd } from "../../../../lib/render/carousels";
+import { ReasonsCover26, ReasonSlide26, ReasonsEnd26, CandidatesCover26, CandidateSlide26, CandidatesEnd26, VacanciesCover26, VacancyJob26, VacanciesEnd26 } from "../../../../lib/render/carousels26";
 
 // "Green" -> "green"; anything unexpected falls back to the first colourway.
 const pickVariant = (v, allowed) => {
@@ -64,24 +64,32 @@ const RENDERERS = {
   testimonial: (v, a) => <Review26 v={v} a={a} slide={a.slide} slides={clean26(v.quote2) ? 2 : 1} />,
 
   reasons: (v, a) => {
-    if (a.slide === 0) return <ReasonsCover v={v} photo={a.photo} overlay={a.asset("reasons/cover-overlay.png")} />;
-    if (a.slide === 6) return <ReasonsEnd v={v} photo={a.photo} overlay={a.asset("reasons/end-overlay.png")} />;
-    const look = REASON_LOOKS[a.slide - 1];
-    return <ReasonSlide v={v} n={a.slide} photo={a.photo}
-      bg={a.asset(look === "photo" ? "reasons/photo-overlay.png" : `reasons/${look}.png`)} />;
+    if (a.slide === 0) return <ReasonsCover26 v={v} a={a} slides={5} />;
+    if (a.slide === 4) {
+      const hs = headshotFor(v.consultant);
+      return <ReasonsEnd26 v={v} headshot={hs ? a.origin + hs : ""} a={a} slides={5} />;
+    }
+    return <ReasonSlide26 v={v} n={a.slide} photo={a.photo} a={a} slides={5} />;
+  },
+
+  "candidates-week": (v, a) => {
+    if (a.slide === 0) return <CandidatesCover26 v={v} a={a} slides={5} />;
+    if (a.slide === 4) {
+      const hs = headshotFor(v.consultant);
+      return <CandidatesEnd26 v={v} headshot={hs ? a.origin + hs : ""} a={a} slides={5} />;
+    }
+    return <CandidateSlide26 v={v} n={a.slide} photo={a.photo} a={a} slides={5} />;
   },
 
   vacancies: (v, a) => {
     const jobs = jobCount(v);
-    if (a.slide === 0) return <VacanciesCover photo={a.photo} overlay={a.asset("vacancies/cover-overlay.png")} jobs={jobs} />;
-    if (a.slide > jobs) return <VacanciesEnd bg={a.asset("vacancies/end.png")} />;
+    const slides = jobs + 2;
+    if (a.slide === 0) return <VacanciesCover26 v={v} a={a} slides={slides} />;
+    if (a.slide > jobs) return <VacanciesEnd26 v={v} a={a} slides={slides} />;
     const g = (k) => String(v[`j${a.slide}_${k}`] || "").trim();
-    // Later jobs fall back to Job 1's consultant and phone when left blank.
-    const consultant = g("consultant") || String(v.j1_consultant || "").trim();
-    const phone = g("phone") || (g("consultant") ? "" : String(v.j1_phone || "").trim());
     const job = { division: g("division"), title: g("title"), location: g("location"),
-      salaryText: formatSalary(v, `j${a.slide}_salary`), consultant, phone };
-    return <VacancyJob job={job} n={a.slide} jobs={jobs} photo={a.photo} overlay={a.asset("vacancies/job-overlay.png")} />;
+      salaryText: formatSalary(v, `j${a.slide}_salary`) };
+    return <VacancyJob26 job={job} n={a.slide} photo={a.photo} a={a} slides={slides} />;
   },
 };
 
