@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { normaliseDoc, pdfName, BRAND } from "../../lib/letterhead/doc";
+import { normaliseDoc, pdfName, BRAND, textOf, htmlFromPlain } from "../../lib/letterhead/doc";
 import { Cover, Block } from "../../lib/letterhead/Sheets";
 // Loaded here too so the proof-reading and final-check pages (under /proposals) get the styles.
 import "./letterhead.css";
@@ -61,7 +61,15 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
       const r = await fetch("/api/letterhead/parse", { method: "POST", body: fd });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.doc) throw new Error(j.error || "Couldn't read that document.");
-      setDoc(normaliseDoc({ ...j.doc, brand }));
+      if (brand === "standard") {
+        // Standard letterheads look like the 2026 Terms of Business: no cover page, and the
+        // title is the big heading at the top of page 1 (the cover can still be switched on).
+        const title = String((j.doc.cover && j.doc.cover.title) || "").replace(/\n/g, " ").trim();
+        const blocks = j.doc.blocks || [];
+        const has = blocks[0] && /^h[12]$/.test(blocks[0].type) && textOf(blocks[0].html).toLowerCase() === title.toLowerCase();
+        const withTitle = title && !has ? [{ type: "h1", html: htmlFromPlain(title) }, ...blocks] : blocks;
+        setDoc(normaliseDoc({ ...j.doc, blocks: withTitle, cover: { ...j.doc.cover, on: false }, brand }));
+      } else setDoc(normaliseDoc({ ...j.doc, brand }));
     } catch (e) {
       setErr(e.message || "Couldn't read that document.");
     } finally {
@@ -206,7 +214,7 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
       <div className="lh-preview">
         {c.on ? <Scaled><Cover cover={c} onEdit={editCover} brand={doc.brand} /></Scaled> : null}
         <Pages doc={doc} editBlock={editBlock} removeBlock={removeBlock} addBreak={addBreak} />
-        <div className="preview-note">A4 · Each page as it will print, with the footer bar. The PDF may move a line or two between pages.</div>
+        <div className="preview-note">A4 · Each page as it will print, with the {doc.brand === "standard" ? "header" : "footer bar"}. The PDF may move a line or two between pages.</div>
       </div>
     </div>
   );
@@ -229,8 +237,10 @@ export function LetterheadView({ data }) {
 // Styles a heading or paragraph can be switched to from the preview.
 const STYLES = [["h1", "Main heading (green line)"], ["h2", "Sub-heading (green line)"], ["h3", "Small heading"], ["p", "Normal text"], ["note", "Small print"]];
 const PT = 4 / 3;
-const PAGE_H = (842 - 48 - 92) * PT;
 function Pages({ doc, editBlock, removeBlock, addBreak }) {
+  const art = BRAND[doc.brand] || BRAND.pbe;
+  const std = doc.brand === "standard";
+  const PAGE_H = (842 - art.top - art.bottom) * PT;
   const measure = useRef(null);
   const [pages, setPages] = useState(null);
   const [fontsReady, setFontsReady] = useState(0);
@@ -259,20 +269,22 @@ function Pages({ doc, editBlock, removeBlock, addBreak }) {
       used += add; prevMb = mb;
     });
     setPages(out);
-  }, [doc.blocks, doc.breakSections, fontsReady]);
+  }, [doc.blocks, doc.breakSections, doc.brand, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <div ref={measure} className="lh-body lh-measure" aria-hidden="true">
+      <div ref={measure} className={"lh-body lh-measure" + (std ? " std" : "")} aria-hidden="true">
         {doc.blocks.map((b, i) => <div key={i}><Block b={b} /></div>)}
       </div>
       {(pages || [{ items: doc.blocks.map((_, i) => i), breakAt: null }]).map((pg, n) => (
         <Scaled key={n}>
-          <div className="lh-sheet">
+          <div className={"lh-sheet" + (std ? " std" : "")}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {art.header ? <img className="lh-sheet-header" src={art.header} alt="" /> : null}
             <span className="lh-pageno">Page {n + 1}</span>
             {editBlock && pg.breakAt !== null && doc.blocks[pg.breakAt] && doc.blocks[pg.breakAt].type === "pagebreak" ? (
               <span className="lh-manual">Page break · <button type="button" onClick={() => removeBlock(pg.breakAt)}>Remove</button></span>
             ) : null}
-            <div className="lh-body">
+            <div className={"lh-body" + (std ? " std" : "")}>
               {pg.items.filter((i) => doc.blocks[i] && doc.blocks[i].type !== "pagebreak").map((i, k) => (!editBlock ? (
                 <div key={i}><Block b={doc.blocks[i]} first={k === 0} /></div>
               ) : (
@@ -293,7 +305,7 @@ function Pages({ doc, editBlock, removeBlock, addBreak }) {
               {!doc.blocks.length ? <p className="lh-p" style={{ color: "#888" }}>No content left. Upload the document again to start over.</p> : null}
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lh-sheet-footer" src={(BRAND[doc.brand] || BRAND.pbe).footer} alt="" />
+            {art.footer ? <img className="lh-sheet-footer" src={art.footer} alt="" /> : null}
           </div>
         </Scaled>
       ))}
