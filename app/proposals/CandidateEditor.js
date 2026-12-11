@@ -171,7 +171,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
   async function findFromWebsite() {
     if (!p.clientWebsite.trim()) { setSiteState({ busy: false, msg: "Add the client's website address first." }); return; }
     setSiteState({ busy: true, msg: "Reading the website and picking photos… this takes up to a minute." });
-    draftAbout();
+    const about = draftAbout();
     const extras = getExtras(p.clientWebsite, p.clientLogo);
     try {
       const res = await fetch("/api/proposals/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: p.clientWebsite, company: p.clientName }) });
@@ -186,19 +186,24 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
       if (r.logo && !p.clientLogo) getExtras("", r.logo).then(() => {}).catch(() => {});
       setPage("title");
     } catch (e) { setSiteState({ busy: false, msg: e.message }); }
+    // The About draft runs alongside the photo and homepage readers. If it failed while they were
+    // busy, try it once more now they've finished.
+    await extras.catch(() => {});
+    if (!(await about)) await draftAbout("Trying the About section again…");
   }
 
-  async function draftAbout() {
-    if (!p.clientWebsite.trim()) { setAboutState({ busy: false, msg: "Add the client's website address first (section 2).", draft: "" }); return; }
-    setAboutState({ busy: true, msg: "Writing the About section from the client's website…", draft: "" });
+  async function draftAbout(startMsg) {
+    if (!pRef.current.clientWebsite.trim()) { setAboutState({ busy: false, msg: "Add the client's website address first (section 2).", draft: "" }); return false; }
+    setAboutState({ busy: true, msg: typeof startMsg === "string" ? startMsg : "Writing the About section from the client's website…", draft: "" });
     try {
-      const res = await fetch("/api/proposals/about", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: p.clientWebsite, company: p.clientName }) });
-      const r = await res.json();
-      if (!res.ok) throw new Error(r.error || "Couldn't write the About section.");
+      const res = await fetch("/api/proposals/about", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: pRef.current.clientWebsite, company: pRef.current.clientName }) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.error || "Couldn't write the About section. Please try again.");
       if (!r.about || !r.about.trim()) throw new Error("The draft came back empty. Please try again.");
       if (!(pRef.current.about || "").trim()) { set("about", r.about.slice(0, L.about)); setAboutState({ busy: false, msg: "Drafted from the client's website. Read it through and edit anything that isn't right.", draft: "" }); }
       else setAboutState({ busy: false, msg: "A new draft from the website is ready. Your current text has been kept.", draft: r.about.slice(0, L.about) });
-    } catch (e) { setAboutState({ busy: false, msg: e.message, draft: "" }); }
+      return true;
+    } catch (e) { setAboutState({ busy: false, msg: e.message || "Couldn't write the About section. Please try again.", draft: "" }); return false; }
   }
 
   async function saveDraft(who) {
@@ -342,6 +347,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <div className="hint">{siteState.msg}{!siteState.busy && /photo/i.test(siteState.msg) ? <div style={{ marginTop: 6 }}><strong>Note: Marketing will finalise all imagery and upload more images should there not be enough from the client’s website.</strong></div> : null}</div>
             ) : <div className="hint">Pulls the client’s logo and photos, takes a picture of their homepage for the About page, picks their brand colours and drafts the About section.</div>}
             {extrasState.msg ? <div className="hint">{extrasState.msg}</div> : null}
+            {aboutState.msg && open === "client" ? <div className="hint"><strong>About section:</strong> {aboutState.msg}</div> : null}
           </div>
           <div className="row">
             <label className="label"><span>Client logo <span className="opt">(found automatically, or upload a PNG/SVG)</span></span></label>
