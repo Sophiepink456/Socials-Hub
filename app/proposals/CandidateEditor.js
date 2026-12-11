@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { packPages } from "../../lib/candidate/pages";
 import {
   PACK_LIMITS as L, PACK_TEXT, PACK_WORDING, PACK_PHOTO_SLOTS, DEFAULT_ACCENT, DEFAULT_DARK,
-  blankPack, normalisePack, emailFor, packTextFields, packFieldName, packPhotoFits, assignPackPhotos, packTeamSize, PACK_MAX_CONSULTANTS,
+  blankPack, normalisePack, morePhoto, emailFor, packTextFields, packFieldName, packPhotoFits, assignPackPhotos, packTeamSize, PACK_MAX_CONSULTANTS,
 } from "../../lib/candidate/data";
 import { STOCK_PHOTOS, PROPOSAL_CONSULTANTS as CONSULTANTS } from "../../lib/proposal/data";
 import { CORE_PACK_PAGES } from "../../lib/candidate/extra";
@@ -292,6 +292,24 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
   const team = packTeamSize(p);
   const slot = (k) => PACK_PHOTO_SLOTS.find((s) => s.key === k);
   const pic = (k, label) => <PhotoSlotPicker p={p} setP={setP} slot={slot(k)} page={slot(k).page} setPage={setPage} stock={STOCK_PHOTOS} fits={packPhotoFits} label={label} />;
+  // Picture for an extra Key / Looking page, stored on that page (keyMore[j].photo). The picker
+  // works on top-level fields, so it's given a stand-in field and the result is moved into place.
+  const morePic = (kind, j) => {
+    const path = kind === "key" ? "keyMore" : "lookingMore";
+    const posKey = `${path}.${j}.photo`;
+    const TMP = "__morePhoto";
+    const base = slot(kind === "key" ? "photoKey" : "photoLooking");
+    const view = { ...p, [TMP]: morePhoto(p, kind, j, STOCK_PHOTOS) };
+    const setView = (fn) => setP((cur) => {
+      const next = fn({ ...cur, [TMP]: morePhoto(cur, kind, j, STOCK_PHOTOS) });
+      const { [TMP]: photo, ...rest } = next;
+      const photoPos = { ...(rest.photoPos || {}) };
+      delete photoPos[TMP];
+      photoPos[posKey] = undefined;
+      return { ...rest, photoPos, [path]: (cur[path] || []).map((x, i) => (i === j ? { ...x, photo } : x)) };
+    });
+    return <PhotoSlotPicker p={view} setP={setView} slot={{ ...base, key: TMP, label: `${base.label}, page ${j + 2}` }} page={`${kind}-${j + 2}`} setPage={setPage} stock={STOCK_PHOTOS} fits={packPhotoFits} label="Picture for this page" />;
+  };
   // Extra pages in the Key Responsibilities / Looking For format.
   const moreList = (kind, label) => {
     const path = kind === "key" ? "keyMore" : "lookingMore";
@@ -305,6 +323,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <button type="button" className="link muted" onClick={() => { if (confirm(`Remove ${label} page ${j + 2}?`)) { setP((cur) => ({ ...cur, [path]: (cur[path] || []).filter((_, i) => i !== j) })); setPage(kind); } }}>Remove page</button>
             </h3>
             <LinesBox label="Points on this page" path={`${path}.${j}.points`} max={L.points} each={L.point} placeholder="Point" page={`${kind}-${j + 2}`} subheads {...f} />
+            {morePic(kind, j)}
           </div>
         ))}
         {list.length < 4 ? (
@@ -312,7 +331,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
             + Add another {label} page
           </button>
         ) : <div className="hint">Up to 5 pages.</div>}
-        <div className="hint">Use another page when the points don’t all fit on one. It has the same heading and picture.</div>
+        <div className="hint">Use another page when the points don’t all fit on one. It has the same heading with “Continued.” and its own picture.</div>
       </>
     );
   };
