@@ -29,7 +29,7 @@ const TOOLS = [
     blurb: "Upload a Word doc or PDF and get it back on the Elevation Recruitment Group letterhead.",
     href: "/standard-letterhead",
     cta: "Upload a document",
-    image: "/letterhead/tile-standard.jpg",
+    image: "/letterhead/tile-standard.jpg?v=2026",
   },
   {
     id: "request",

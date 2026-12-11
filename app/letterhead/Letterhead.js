@@ -5,6 +5,7 @@ import { normaliseDoc, pdfName, BRAND, textOf, htmlFromPlain } from "../../lib/l
 import { Cover, Block } from "../../lib/letterhead/Sheets";
 // Loaded here too so the proof-reading and final-check pages (under /proposals) get the styles.
 import "./letterhead.css";
+import { MarketingAccess } from "../proposals/kit";
 
 const ACCEPT = ".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
 
@@ -114,6 +115,7 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
   if (!doc) {
     return (
       <div className="lh-start">
+        {!review && brand === "standard" ? <MarketingAccess /> : null}
         {picker}
         <button type="button" className={"lh-drop" + (drag ? " on" : "")} disabled={!!busy}
           onClick={() => input.current && input.current.click()}
@@ -131,6 +133,8 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
 
   const c = doc.cover;
   return (
+    <>
+    {!review && doc.brand === "standard" ? <MarketingAccess onDownload={doc.blocks.length || c.on ? download : null} busy={busy === "Making your PDF…" ? busy : ""} /> : null}
     <div className="editor lh-editor">
       <div className="panel">
         {picker}
@@ -217,6 +221,7 @@ export default function Letterhead({ mode = "new", record = null, onRecord, bran
         <div className="preview-note">A4 · Each page as it will print, with the {doc.brand === "standard" ? "header" : "footer bar"}. The PDF may move a line or two between pages.</div>
       </div>
     </div>
+    </>
   );
 }
 
