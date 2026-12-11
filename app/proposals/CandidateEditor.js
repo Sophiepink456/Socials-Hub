@@ -5,10 +5,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { packPages } from "../../lib/candidate/pages";
 import {
-  CONSULTANTS, PACK_LIMITS as L, PACK_TEXT, PACK_WORDING, PACK_PHOTO_SLOTS, DEFAULT_ACCENT, DEFAULT_DARK,
+  PACK_LIMITS as L, PACK_TEXT, PACK_WORDING, PACK_PHOTO_SLOTS, DEFAULT_ACCENT, DEFAULT_DARK,
   blankPack, normalisePack, emailFor, packTextFields, packFieldName, packPhotoFits, assignPackPhotos, packTeamSize, PACK_MAX_CONSULTANTS,
 } from "../../lib/candidate/data";
-import { STOCK_PHOTOS } from "../../lib/proposal/data";
+import { STOCK_PHOTOS, PROPOSAL_CONSULTANTS as CONSULTANTS } from "../../lib/proposal/data";
 import { CORE_PACK_PAGES } from "../../lib/candidate/extra";
 import { setIn, getIn, readImage, limitHit, Count, Text, Check, Section, PhotoFramer, ScaledPage, LimitModal, StartFrom, LinesBox, PhotoSlotPicker, MarketingAccess, useMarketing, PageRequest, RequestedPages } from "./kit";
 import { PageBuilder } from "./PageBuilder";
@@ -394,7 +394,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
             <label className="label" htmlFor="pc1"><span>Consultant</span></label>
             <select id="pc1" className="select" value={p.consultant1} onChange={(e) => pickConsultant(1, e.target.value)}>
               <option value="">Select a consultant</option>
-              {CONSULTANTS.map((n) => <option key={n} value={n}>{n}</option>)}
+              {withCurrent(CONSULTANTS, p.consultant1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div className="row">
@@ -409,7 +409,7 @@ export default function CandidateEditor({ mode = "new", record = null, onRecord 
               <label className="label" htmlFor={`pc${n}`}><span>{ORD[n]} consultant</span></label>
               <select id={`pc${n}`} className="select" value={p[`consultant${n}`] || ""} onChange={(e) => pickConsultant(n, e.target.value)}>
                 <option value="">Select a consultant</option>
-                {CONSULTANTS.filter((c) => !Array.from({ length: team }, (_, j) => p[`consultant${j + 1}`]).some((x, j) => x === c && j + 1 !== n)).map((c) => <option key={c} value={c}>{c}</option>)}
+                {withCurrent(CONSULTANTS, p[`consultant${n}`]).filter((c) => !Array.from({ length: team }, (_, j) => p[`consultant${j + 1}`]).some((x, j) => x === c && j + 1 !== n)).map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           ))}
@@ -712,3 +712,5 @@ function ColourBox({ value, onPick }) {
       onChange={(e) => { const nv = e.target.value; setV(nv); clearTimeout(t.current); t.current = setTimeout(() => onPick(nv), 150); }} />
   );
 }
+
+const withCurrent = (list, cur) => (cur && !list.includes(cur) ? [...list, cur] : list);
