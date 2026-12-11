@@ -8,7 +8,7 @@ import renderJobAd from "../../../../lib/render/job-ad";
 import { Cover, TextSlide, ContactSlide } from "../../../../lib/render/job-slides";
 import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate";
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
-import { JobAd26, JobCover26, JobText26, Ideal26, Contact26 } from "../../../../lib/render/jobs26";
+import { JobAd26, JobCover26, JobText26, Ideal26, Contact26, CandidateAd26, AboutCandidate26 } from "../../../../lib/render/jobs26";
 import { ReasonsCover, ReasonSlide, ReasonsEnd, REASON_LOOKS, VacanciesCover, VacancyJob, VacanciesEnd } from "../../../../lib/render/carousels";
 
 // "Green" -> "green"; anything unexpected falls back to the first colourway.
@@ -45,12 +45,12 @@ const RENDERERS = {
     return <Contact26 v={v} headshot={hs ? a.origin + hs : ""} a={a} index={3} slides={4} />;
   },
 
-  "candidate-ad": (v, a) => <CandidateCover v={v} photo={a.photo} overlay={a.asset("candidate/overlay.png")} slides={1} />,
+  "candidate-ad": (v, a) => <CandidateAd26 v={v} photo={a.photo} a={a} slides={1} />,
 
   "candidate-about": (v, a) => {
-    if (a.slide === 0) return <CandidateCover v={v} photo={a.photo} overlay={a.asset("candidate/overlay.png")} slides={2} />;
+    if (a.slide === 0) return <CandidateAd26 v={v} photo={a.photo} a={a} slides={2} />;
     const hs = headshotFor(v.consultant);
-    return <AboutCandidate v={v} bg={a.asset("candidate/slide-bg.png")} headshot={hs ? a.origin + hs : ""} index={1} slides={2} />;
+    return <AboutCandidate26 v={v} photo={a.photo} headshot={hs ? a.origin + hs : ""} a={a} index={1} slides={2} />;
   },
 
   "live-roles": (v, a) => <LiveRoles v={v} photo={a.photo} overlay={a.asset("live-roles/overlay.png")} />,
