@@ -391,7 +391,7 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
             <select id="teamsize" className="select" value={size} onChange={(e) => setTeamSize(Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <div className="hint">With more than one, the title page shows all the names (no email). With three or four, the Credentials page shows a column each, without the “About me” text.</div>
+            <div className="hint">With more than one, the title page shows all the names (no email). With three or four, the Your Specialists page shows a column each, without the “About me” text.</div>
           </div>
           {[2, 3, 4].filter((n) => n <= size).map((n) => (
             <div className="row" key={n}>
@@ -726,10 +726,10 @@ export default function ProposalEditor({ mode = "new", record = null, onRecord }
 // Shows a 1920 x 1080 page shrunk to fit the column.
 // Dropdown of our branded ads from the Drive folder, labelled "Client – Job title", A–Z by client.
 // "Everything Covered." ticks on the Terms page: the standard three can be taken off, and more added.
-const COVERED_STD = ["Branded Media Adverts", "Candidate Pack", "NDA Led Search"];
+const COVERED_STD = ["Branded Media Adverts", "Candidate Pack", "NDA-led Search"];
 function CoveredBox({ p, set, setPage }) {
-  const def = [!p.nda ? "Branded Media Adverts" : null, "Candidate Pack", "NDA Led Search"].filter(Boolean);
-  const cur = typeof p.covered === "string" ? (p.covered === "" ? [] : p.covered.split("\n")) : def;
+  const def = [!p.nda ? "Branded Media Adverts" : null, "Candidate Pack", "NDA-led Search"].filter(Boolean);
+  const cur = (typeof p.covered === "string" ? (p.covered === "" ? [] : p.covered.split("\n")) : def).map((t) => (/^NDA Led Search$/i.test(t.trim()) ? "NDA-led Search" : t));
   const extraAt = cur.map((t, j) => (COVERED_STD.includes(t.trim()) ? -1 : j)).filter((j) => j >= 0);
   const extras = extraAt.map((j) => cur[j]);
   // An empty list is "", and one empty box being typed into is " " so it doesn't vanish.
@@ -968,7 +968,7 @@ function ExtraPages({ p, setP, setPage }) {
   const STANDARD = [
     ["title", "Title"], ["contents", "Contents"], ["understanding", "Our Understanding"], ["about", "About"], ["role", "Role Profile"],
     ["approach", "Our Approach"], ["branded", "Branded Campaigns"], ["candidate", "Candidate Packs"], ["search", "Search Process"],
-    ["credentials", "Credentials"], ["terms", "Terms & Fees"], ["next", "Next Steps"], ["appendices", "Appendices"], ["end", "End"],
+    ["credentials", "Your Specialist(s)"], ["terms", "Terms & Fees"], ["next", "Next Steps"], ["appendices", "Appendices"], ["end", "End"],
   ].filter(([k]) => k !== "branded" || !p.nda).filter(([k]) => k !== "appendices" || p.appendicesOn);
   function toggleStd(k, keep) {
     setP((cur) => {

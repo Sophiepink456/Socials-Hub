@@ -16,7 +16,7 @@ const MAX_ADDED = 30;
 const PROPOSAL_STANDARD = [
   ["title", "Title"], ["contents", "Contents"], ["understanding", "Our Understanding"], ["about", "About"], ["role", "Role Profile"],
   ["approach", "Our Approach"], ["branded", "Branded Campaigns"], ["candidate", "Candidate Packs"], ["search", "Search Process"],
-  ["credentials", "Credentials"], ["terms", "Terms & Fees"], ["next", "Next Steps"], ["appendices", "Appendices"], ["end", "End"],
+  ["credentials", "Your Specialist(s)"], ["terms", "Terms & Fees"], ["next", "Next Steps"], ["appendices", "Appendices"], ["end", "End"],
 ];
 
 async function uploadImage(file) {
