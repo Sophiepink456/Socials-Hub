@@ -8,6 +8,7 @@ import renderJobAd from "../../../../lib/render/job-ad";
 import { Cover, TextSlide, ContactSlide } from "../../../../lib/render/job-slides";
 import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate";
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
+import { RoleList26, Statement26, Review26 } from "../../../../lib/render/social26";
 import { JobAd26, JobCover26, JobText26, Ideal26, Contact26, CandidateAd26, AboutCandidate26 } from "../../../../lib/render/jobs26";
 import { ReasonsCover, ReasonSlide, ReasonsEnd, REASON_LOOKS, VacanciesCover, VacancyJob, VacanciesEnd } from "../../../../lib/render/carousels";
 
@@ -25,6 +26,8 @@ import path from "node:path";
 // shipped with this function.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const clean26 = (s) => String(s || "").trim();
 
 // Each renderer gets the form values, the slide number and the resolved
 // asset addresses, and returns the JSX for that one slide.
@@ -53,17 +56,12 @@ const RENDERERS = {
     return <AboutCandidate26 v={v} photo={a.photo} headshot={hs ? a.origin + hs : ""} a={a} index={1} slides={2} />;
   },
 
-  "live-roles": (v, a) => <LiveRoles v={v} photo={a.photo} overlay={a.asset("live-roles/overlay.png")} />,
+  // 2026 rebrand: Role List, Statement Graphic and Google Reviews.
+  "live-roles": (v, a) => <RoleList26 v={v} a={a} />,
 
-  statement: (v, a) => {
-    const variant = pickVariant(v.variant, ["green", "black", "grey"]);
-    return <Statement v={v} variant={variant} bg={a.asset(`statement/${variant}.png`)} />;
-  },
+  statement: (v, a) => <Statement26 v={v} a={a} />,
 
-  testimonial: (v, a) => {
-    const variant = pickVariant(v.variant, ["green", "dark", "light"]);
-    return <Testimonial v={v} variant={variant} bg={a.asset(`testimonial/${variant}.png`)} />;
-  },
+  testimonial: (v, a) => <Review26 v={v} a={a} slide={a.slide} slides={clean26(v.quote2) ? 2 : 1} />,
 
   reasons: (v, a) => {
     if (a.slide === 0) return <ReasonsCover v={v} photo={a.photo} overlay={a.asset("reasons/cover-overlay.png")} />;
@@ -103,6 +101,7 @@ const FONT_FILES = [
 const GSF_FILES = [
   ["GSF", "GoogleSansFlex-Regular.ttf", 400], ["GSF", "GoogleSansFlex-Medium.ttf", 500], ["GSF", "GoogleSansFlex-SemiBold.ttf", 600], ["GSF", "GoogleSansFlex-Bold.ttf", 700],
   ["GSF Mid", "GoogleSansFlexMid-Regular.ttf", 400], ["GSF Mid", "GoogleSansFlexMid-Medium.ttf", 500], ["GSF Mid", "GoogleSansFlexMid-Bold.ttf", 700],
+  ["GSF", "GoogleSansFlex-Italic.ttf", 400, "italic"],
   ["GSF Display", "GoogleSansFlexDisplay-Regular.ttf", 400], ["GSF Display", "GoogleSansFlexDisplay-Medium.ttf", 500], ["GSF Display", "GoogleSansFlexDisplay-Bold.ttf", 700],
 ];
 let fontsPromise;
@@ -111,7 +110,7 @@ function loadFonts() {
     const dir = path.join(process.cwd(), "app", "fonts");
     fontsPromise = Promise.all([
       ...FONT_FILES.map(async ([f, weight]) => ({ name: "Area", data: await readFile(path.join(dir, f)), weight, style: "normal" })),
-      ...GSF_FILES.map(async ([name, f, weight]) => ({ name, data: await readFile(path.join(dir, f)), weight, style: "normal" })),
+      ...GSF_FILES.map(async ([name, f, weight, style = "normal"]) => ({ name, data: await readFile(path.join(dir, f)), weight, style })),
     ]).catch((e) => { fontsPromise = null; throw e; });
   }
   return fontsPromise;
