@@ -9,7 +9,7 @@ import renderJobAd from "../../../../lib/render/job-ad";
 import { Cover, TextSlide, ContactSlide } from "../../../../lib/render/job-slides";
 import { CandidateCover, AboutCandidate } from "../../../../lib/render/candidate";
 import { LiveRoles, Statement, Testimonial } from "../../../../lib/render/social";
-import { RoleList26, Statement26, Review26 } from "../../../../lib/render/social26";
+import { RoleList26, Statement26, Review26, StandardAd26 } from "../../../../lib/render/social26";
 import { JobAd26, JobCover26, JobText26, Ideal26, Contact26, CandidateAd26, AboutCandidate26 } from "../../../../lib/render/jobs26";
 import { ReasonsCover26, ReasonSlide26, ReasonsEnd26, CandidatesCover26, CandidateSlide26, CandidatesEnd26, VacanciesCover26, VacancyJob26, VacanciesEnd26 } from "../../../../lib/render/carousels26";
 
@@ -61,6 +61,8 @@ const RENDERERS = {
   "live-roles": (v, a) => <RoleList26 v={v} a={a} />,
 
   statement: (v, a) => <Statement26 v={v} a={a} />,
+
+  "standard-ad": (v, a) => <StandardAd26 v={v} a={a} />,
 
   testimonial: (v, a) => <Review26 v={v} a={a} slide={a.slide} slides={clean26(v.quote2) ? 2 : 1} />,
 
