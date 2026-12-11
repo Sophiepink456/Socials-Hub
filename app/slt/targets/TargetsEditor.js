@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { blankTargets, normaliseTargets, targetsFileName, newPage, DESIGNS, LABELS, PHOTOS, designById, MAX_PAGES, MAX_POINTS,
+import { blankTargets, normaliseTargets, targetsFileName, newPage, DESIGNS, LABELS, PHOTOS, designById, MAX_PAGES, MAX_POINTS, MAX_TABLES, MAX_ROWS,
   FOLDERS, LIBRARY_PHOTOS, photoSlot, thumbUrl, photoUrl, libPhoto } from "../../../lib/slt/targets";
 import { PhotoFramer } from "../../proposals/kit";
 import { targetsSlides } from "../../../lib/slt/TargetsSlides";
@@ -21,6 +21,7 @@ export default function TargetsEditor() {
   const set = (k, v) => setD((x) => ({ ...x, [k]: v }));
   const setPage = (i, fn) => setD((x) => ({ ...x, pages: x.pages.map((p, j) => (j === i ? fn(p) : p)) }));
   const setField = (i, k, v) => setPage(i, (p) => ({ ...p, [k]: v }));
+  const setTable = (i, n, fn) => setPage(i, (p) => ({ ...p, tables: p.tables.map((t, j) => (j === n ? fn(t) : t)) }));
   const setPoint = (i, n, k, v) => setPage(i, (p) => ({ ...p, points: p.points.map((it, j) => (j === n ? { ...it, [k]: v } : it)) }));
   const move = (i, by) => setD((x) => {
     const pages = [...x.pages];
@@ -125,13 +126,40 @@ export default function TargetsEditor() {
                       {p.points.map((it, n) => (
                         <div key={n} style={{ marginBottom: 10 }}>
                           <div className="slt-sess" style={{ marginBottom: 4 }}>
-                            <input className="input" value={it.h} maxLength={120} placeholder={p.design === "skills1" || p.design === "skills2" ? "Heading" : "Label or heading (optional)"} aria-label="Heading" onChange={(e) => setPoint(i, n, "h", e.target.value)} />
+                            <input className="input" value={it.h} maxLength={120} placeholder={p.design === "skills1" || p.design === "skills2" ? "Heading" : p.design === "process" ? "Label, e.g. Objectives:" : "Label or heading (optional)"} aria-label="Heading" onChange={(e) => setPoint(i, n, "h", e.target.value)} />
                             <button type="button" className="slt-x" title="Remove" onClick={() => setPage(i, (x) => ({ ...x, points: x.points.filter((_, j) => j !== n) }))}>×</button>
                           </div>
                           <textarea className="input" rows={3} value={it.t} maxLength={1200} placeholder="Text" aria-label="Text" onChange={(e) => setPoint(i, n, "t", e.target.value)} />
                         </div>
                       ))}
                       <button type="button" className="slt-add" disabled={p.points.length >= MAX_POINTS} onClick={() => setPage(i, (x) => ({ ...x, points: [...x.points, { h: "", t: "" }] }))}>+ Add a point</button>
+                    </>
+                  ) : null}
+                  {f("tables") ? (
+                    <>
+                      {p.tables.map((t, n) => (
+                        <div key={n} style={{ marginBottom: 14 }}>
+                          <div className="slt-sub" style={{ display: "flex", justifyContent: "space-between" }}>
+                            <span>Table {n + 1}</span>
+                            <button type="button" className="slt-x" title="Remove this table" onClick={() => setPage(i, (x) => ({ ...x, tables: x.tables.filter((_, j) => j !== n) }))}>×</button>
+                          </div>
+                          <div className="slt-two" style={{ marginBottom: 6 }}>
+                            <input className="input" value={t.h} maxLength={40} placeholder="Table heading, e.g. KPIs" aria-label="Table heading" onChange={(e) => setTable(i, n, (x) => ({ ...x, h: e.target.value }))} />
+                            <input className="input" value={t.col} maxLength={40} placeholder="Column heading (green)" aria-label="Column heading" onChange={(e) => setTable(i, n, (x) => ({ ...x, col: e.target.value }))} />
+                          </div>
+                          {t.rows.map((r, k) => (
+                            <div key={k} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 6, marginBottom: 6 }}>
+                              <input className="input" value={r.l} maxLength={90} placeholder="Measure" aria-label="Measure" onChange={(e) => setTable(i, n, (x) => ({ ...x, rows: x.rows.map((y, m) => (m === k ? { ...y, l: e.target.value } : y)) }))} />
+                              <input className="input" value={r.v} maxLength={60} placeholder="Target" aria-label="Target" onChange={(e) => setTable(i, n, (x) => ({ ...x, rows: x.rows.map((y, m) => (m === k ? { ...y, v: e.target.value } : y)) }))} />
+                              <button type="button" className="slt-x" title="Remove this row" onClick={() => setTable(i, n, (x) => ({ ...x, rows: x.rows.filter((_, m) => m !== k) }))}>×</button>
+                            </div>
+                          ))}
+                          <button type="button" className="slt-add" disabled={t.rows.length >= MAX_ROWS} onClick={() => setTable(i, n, (x) => ({ ...x, rows: [...x.rows, { l: "", v: "" }] }))}>+ Add a row</button>
+                        </div>
+                      ))}
+                      {p.tables.length < MAX_TABLES ? (
+                        <button type="button" className="slt-add" onClick={() => setPage(i, (x) => ({ ...x, tables: [...x.tables, { h: "", col: "", rows: [{ l: "", v: "" }] }] }))}>+ Add a table</button>
+                      ) : null}
                     </>
                   ) : null}
                   <div className="slt-two" style={{ marginTop: 12 }}>

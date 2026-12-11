@@ -7,7 +7,7 @@ import Unlock from "./Unlock";
 export const dynamic = "force-dynamic";
 
 const DOCS = [
-  { href: "/slt/targets", title: "Promotional Targets", blurb: "Slide deck of promotion targets: objective, expectations and key skills.",
+  { href: "/slt/targets", title: "Promotional Targets", blurb: "Slide deck of promotion targets: the process, key skills, areas of development and a targets & KPIs table.",
     icon: <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" /><circle cx="24" cy="24" r="10" /><circle cx="24" cy="24" r="3" /><path d="M24 24 40 8M34 8h6v6" /></svg> },
   { href: "/slt/induction", title: "Induction Schedule", blurb: "Two-week induction timetable with the buddy and colour key.",
     icon: <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="33" rx="3" /><path d="M6 18h36M15 5v8M33 5v8M13 25h6M21 25h6M29 25h6M13 32h6M21 32h6" /></svg> },
